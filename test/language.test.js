@@ -53,6 +53,7 @@ prints("brackets sort out and", 'x is "gday"\nCrikey! (x then starts with with "
 prints("setting a key on one line", "m is tuckshop: a is 1.\nif yeah, grab a from m is 2\nCrikey! m", "{ a: 2 }");
 prints("fresh with a call in its arguments", "one on the barbie\n  serve 1\nCrikey! fresh Array with 5, howbout one", "[5, 1]");
 prints("shorthand keys in a list of tuckshops", "a is 1\nb is 2\nx is esky: tuckshop: a, b, c is 3, tuckshop: a.\nCrikey! x", "[{ a: 1, b: 2, c: 3 }, { a: 1 }]");
+prints("shorthand key on the end of a tuckshop in a list", "a is 1\nx is esky.\nx top up with tuckshop: b is 2, a.\nx top up with tuckshop: b is 3, 4\nCrikey! x", "[{ b: 2, a: 1 }, { b: 3 }, 4]");
 prints("two calls added together", "f on the barbie with n\n  serve n\nCrikey! howbout f with 1 plus howbout f with 2", "3");
 prints("a call inside a call", "add on the barbie with a, b\n  serve a plus b\nCrikey! howbout add with howbout add with 1, 2, howbout add with 3, 4", "10");
 prints("functions keep their own variables", "result is 1\nf on the barbie\n  result is 2\n  serve result\nCrikey! howbout f, result", "2 1");
@@ -67,6 +68,8 @@ test("gimme", async () => {
 // ---------------------------------------------------------------- mistakes: [source, line, what it says]
 const mistakes = {
   "a typo": ["total is 5\nCrikey! totl", 2, /Never heard of 'totl'[^]*Did you mean 'total'/],
+  "swapped letters": ["snags is 6\nCrikey! sangs", 2, /Did you mean 'snags'/],
+  "a keyword starting a function's name": ["serve up on the barbie\n  Crikey! 1", 1, /name can't start with it/],
   "used too early": ["Crikey! x\nx is 5", 1, /before it's been set[^]*line 2/],
   "symbols": ["x is 5\nif x > 3\n  Crikey! x", 2, /doesn't use '>'[^]*tops/],
   "missing mate": ["Crikey! bloody hey there", 1, /Every bloody needs a mate/],

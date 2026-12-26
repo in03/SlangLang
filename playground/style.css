@@ -45,7 +45,7 @@ header { display: grid; grid-template-columns: minmax(0, 1fr) 232px; gap: 20px; 
 .sign-face { border: 4px solid var(--paint); border-radius: 9px; height: 100%; padding: 22px 28px 16px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 20px 32px; align-items: center; }
 h1 { font-weight: 750; font-size: clamp(46px, 5.6vw, 72px); line-height: .95; letter-spacing: -.025em; padding-top: .08em; }
 .title p { font-size: 18px; margin-top: 10px; max-width: 30ch; text-wrap: balance; }
-#examples { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); gap: 2px 28px; }
+#examples { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); gap: 2px 28px; }
 #examples button { width: 100%; display: flex; justify-content: space-between; gap: 12px; text-align: left; background: none; border: 0; border-radius: 6px; padding: 9px 10px 6px; font-size: 19px; font-weight: 600; }
 #examples button:hover { background: var(--sign-lit); }
 #examples [aria-pressed="true"] { background: var(--paint); color: var(--sign); }

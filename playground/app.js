@@ -4,7 +4,11 @@ require("codemirror/addon/runmode/runmode.js");
 require("codemirror/mode/javascript/javascript.js");
 const language = require("../editor/language.js");
 const { compile } = require("../compiler.js");
-const presets = require("./presets.js");
+const presets = {
+  ...require("./presets.js"),
+  "Fibonacci pies": require("../examples/playground/fibonacci_pies.slang"),
+  "The pub tab": require("../examples/playground/pub_tab.slang"),
+};
 const reference = require("./reference.js");
 const rooDodge = require("../examples/playground/roo_dodge.slang");
 require("./mode.js")(CodeMirror);
@@ -78,7 +82,7 @@ editor.on("inputRead", (cm, change) => {
 
 // ------------------------------------------------------------------ examples
 for (const [name, source] of Object.entries(presets)) {
-  const lines = source.split("\n").length;
+  const lines = source.trimEnd().split("\n").length;
   const button = el("button", { type: "button", onclick: () => open(source, name) }, name, el("span", {}, String(lines)));
   button.setAttribute("aria-label", `${name}, ${lines} lines`);
   button.dataset.name = name;

@@ -12,7 +12,7 @@ const examples = here("..", "examples");
 // Don't ship a site whose own examples don't compile
 const programs = [
   ...Object.entries(require("./presets.js")),
-  ...[...fs.readdirSync(examples), "playground/roo_dodge.slang"].filter((f) => f.endsWith(".slang")).map((f) => [f, fs.readFileSync(path.join(examples, f), "utf8")]),
+  ...[...fs.readdirSync(examples), ...fs.readdirSync(path.join(examples, "playground")).map((f) => `playground/${f}`)].filter((f) => f.endsWith(".slang")).map((f) => [f, fs.readFileSync(path.join(examples, f), "utf8")]),
 ];
 for (const [file, source] of programs) {
   try { compile(source); }
@@ -28,7 +28,13 @@ fs.mkdirSync(dist, { recursive: true });
 esbuild.buildSync({ ...options, entryPoints: { app: here("app.js") }, format: "iife", outdir: dist });
 esbuild.buildSync({ ...options, entryPoints: { app: here("style.css") }, outdir: dist, loader: { ".woff2": "file" } });
 const worker = esbuild.buildSync({ ...options, entryPoints: [here("worker.js")], format: "iife", write: false }).outputFiles[0].text;
-fs.writeFileSync(path.join(dist, "runner.html"), fs.readFileSync(here("runner.html"), "utf8").replace("/*WORKER*/", () => worker.replace(/<\/script/gi, "<\\/script")));
+const peerjs = esbuild.buildSync({ ...options, stdin: { contents: 'window.Peer = require("peerjs").Peer;', resolveDir: here("..") }, format: "iife", write: false }).outputFiles[0].text;
+const inline = (code) => () => code.replace(/<\/script/gi, "<\\/script");
+fs.writeFileSync(path.join(dist, "runner.html"), fs.readFileSync(here("runner.html"), "utf8")
+  .replace("/*WORKER*/", inline(worker))
+  .replace("/*PEERJS*/", inline(peerjs))
+  // SLANG_BROKER='{"host":"localhost","port":9000}' uses your own PeerJS server
+  .replace("/*BROKER*/{}", () => process.env.SLANG_BROKER || "{}"));
 for (const f of ["index.html", "icon.svg"]) fs.copyFileSync(here(f), path.join(dist, f));
 
 // Everything a coding agent or an editor needs to get set up

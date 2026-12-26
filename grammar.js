@@ -237,6 +237,13 @@ function parse(source) {
     // `drop is 5` is setting something, whatever the word usually means.
     const setting = nameWord() && isWord("is", 1);
     if (!setting) {
+      if (RESERVED.has(w)) {
+        for (let n = 1; !lineEnd(n); n++) {
+          if (isWord("on", n) && isWord("the", n + 1) && isWord("barbie", n + 2)) {
+            fail(`'${t.value}' is already a SlangLang word, so a function's name can't start with it.`, "Pick another name for it.");
+          }
+        }
+      }
       const c = closerAhead();
       if (c) fail(`Found '${c.text}' but there's no ${c.for === "loop" ? "loop" : c.for} to finish off.`, "Check that it lines up with the block it belongs to.");
       if (words("fair", "go")) fail("'fair go' closes a function these days.", "To hand a value back, use `serve`.");
@@ -260,7 +267,7 @@ function parse(source) {
     if (!nameWord()) {
       if (w === "or" || w === "otherwise") fail(`This '${t.value}' has no \`if\` to go with.`, "Line it up with the `if` it belongs to.");
       if (isWord("is", 1)) fail(`'${t.value}' is already a SlangLang word, so it can't be a name.`, "Pick another name for it.");
-      fail(`A line can't start with '${t.value}'.`);
+      fail(`A line can't start with '${t.value}'.`, "If that's a name, start it with a different word.");
     }
     return nameStatement(t);
   }
@@ -587,7 +594,7 @@ function parse(source) {
     for (;;) {
       if (isWord("and")) next();
       else if (isPunc(",")) {
-        if (o.within === "list" && item === dictEntry && !entryAhead(1, true)) break; // esky: tuckshop: a is 1, tuckshop: a is 2
+        if (o.within === "list" && item === dictEntry && !nameWord(1) && !entryAhead(1)) break; // esky: tuckshop: a is 1, tuckshop: a is 2
         if (o.within === "dict" && item === listItem && entryAhead(1)) break;   // tuckshop: a is esky: 1, 2, b is 3
         if (statementAhead(1)) break; // scoffin a from esky: 1, 2, Crikey! a
         if (isType("NL", 1)) {
@@ -600,13 +607,12 @@ function parse(source) {
     }
     return items;
   }
-  // Is `name is` coming up? With `bare`, "kind, body, hops is 1" counts too.
-  function entryAhead(n, bare = false) {
+  // Is `name is` coming up?
+  function entryAhead(n) {
     if (isType("NL", n)) return true;
     if (isType("STR", n)) return isWord("is", n + 1);
-    const start = n;
     while (nameWord(n)) if (isWord("is", ++n)) return true;
-    return bare && n > start && isPunc(",", n) && entryAhead(n + 1, true);
+    return false;
   }
   function listItem(o) {
     const t = peek();

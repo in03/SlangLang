@@ -32,11 +32,15 @@ const isSlangFile = (lib) => /\.slang$/.test(lib);
 function closest(word, options) {
   const distance = (a, b) => {
     let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+    let last = null;
     for (let i = 1; i <= a.length; i++) {
-      const last = row;
+      const before = last;
+      last = row;
       row = [i];
       for (let j = 1; j <= b.length; j++) {
         row[j] = Math.min(last[j] + 1, row[j - 1] + 1, last[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        // Two letters the wrong way round is one mistake
+        if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j], before[j - 2] + 1);
       }
     }
     return row[b.length];
@@ -317,6 +321,7 @@ function resolve(ast) {
 
   function mentions(node, name) {
     if (!node || typeof node !== "object") return false;
+    if (node.type === "Key") return false;
     if (node.type === "Ident" && node.name === name) return true;
     if (node.type === "Lambda" && node.params.some((p) => p.name === name)) return false;
     return Object.entries(node).some(([k, v]) => k !== "at" && k !== "method" && (Array.isArray(v) ? v.some((x) => mentions(x, name)) : mentions(v, name)));

@@ -9,6 +9,7 @@
   :fullscreen button { display: none; }
 </style>
 <script id="worker" type="text/plain">/*WORKER*/</script>
+<script id="peerjs" type="text/plain">/*PEERJS*/</script>
 <body></body>
 <script>
   // Sits between the page and the worker. See worker.js.
@@ -20,6 +21,7 @@
     if (worker) worker.terminate();
     worker = null;
     document.body.replaceChildren();
+    hangUp();
   }
 
   // ---------------------------------------------------------------- the telly
@@ -64,6 +66,61 @@
   }
   addEventListener("blur", () => Object.values(NAMES).forEach((n) => key(n, false)));
 
+  // ---------------------------------------------------------------- the UHF
+  // Everyone on a channel connects to everyone else. A public PeerJS server does
+  // the introductions, then it's browser to browser. There are eight spots on a
+  // channel: take the first free one, then call all the others.
+  const SPOTS = 8;
+  let peer = null;
+  const calls = new Map(); // peer id -> connection
+  const toWorker = (m) => worker && worker.postMessage({ type: "uhf", ...m });
+  function hangUp() {
+    // Say goodbye, or it takes the others a while to notice
+    for (const call of calls.values()) call.send({ bye: true });
+    calls.clear();
+    const old = peer;
+    peer = null;
+    if (old) setTimeout(() => old.destroy(), 200);
+  }
+  addEventListener("pagehide", hangUp);
+  function tune(channel) {
+    if (!window.Peer) {
+      const script = document.createElement("script");
+      script.textContent = document.getElementById("peerjs").textContent;
+      document.head.append(script);
+    }
+    // Any word works as a channel, so spell it out in letters PeerJS is happy with
+    const code = [...new TextEncoder().encode(channel.trim().toLowerCase())].slice(0, 40).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const spot = (n) => `slanglang-uhf-${code}-${n}`;
+    const answer = (call) => {
+      const off = () => { if (calls.get(call.peer) === call) { calls.delete(call.peer); toWorker({ event: "mates", mates: calls.size }); } };
+      call.on("open", () => { calls.set(call.peer, call); toWorker({ event: "mates", mates: calls.size }); });
+      call.on("data", (said) => (said.bye ? call.close() : toWorker({ event: "heard", data: said.yarn })));
+      call.on("close", off);
+      call.on("error", off);
+    };
+    const claim = (n) => {
+      if (n >= SPOTS) return toWorker({ event: "failed", data: `Channel ${channel} is full. Try another one.` });
+      const mine = peer = new Peer(spot(n), /*BROKER*/{});
+      let on = false;
+      mine.on("open", () => {
+        if (on || peer !== mine) return;
+        on = true;
+        toWorker({ event: "tuned" });
+        for (let i = 0; i < SPOTS; i++) if (i !== n) answer(mine.connect(spot(i), { reliable: true, serialization: "json" }));
+      });
+      mine.on("connection", answer);
+      mine.on("disconnected", () => { if (on && peer === mine && !mine.destroyed) setTimeout(() => peer === mine && !mine.destroyed && mine.reconnect(), 3000); });
+      mine.on("error", (err) => {
+        if (peer !== mine || on) return; // calling an empty spot is an "error" too
+        mine.destroy();
+        if (err.type === "unavailable-id") claim(n + 1);
+        else toWorker({ event: "failed", data: "Check you're online, then have another go." });
+      });
+    };
+    claim(0);
+  }
+
   // ---------------------------------------------------------------- messages
   addEventListener("message", ({ source, data }) => {
     if (source !== parent) return;
@@ -75,6 +132,11 @@
     worker.onmessage = (e) => {
       waiting = 0;
       if (e.data.type === "pong") return;
+      if (e.data.type === "uhf") {
+        if (e.data.action === "tune") tune(e.data.channel);
+        else for (const call of calls.values()) call.send({ yarn: e.data.data });
+        return;
+      }
       send({ ...e.data, id: data.id });
       if (e.data.type === "telly") telly(data.id);
     };

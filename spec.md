@@ -186,7 +186,7 @@ pub is tuckshop:
   open is yeah
 ```
 
-On one line, a dictionary inside a dictionary takes everything after it. Use brackets or separate lines if that's not what you want.
+On one line, a dictionary keeps every name after it, even when it's inside a list or another dictionary. Use brackets or separate lines if that's not what you want.
 
 ### Getting and setting
 
@@ -367,6 +367,24 @@ brush is screen then get context with "2d"
 grab fillStyle from brush is "#ffc72c"
 brush then fill rect with 20, 20, 100, 100
 ```
+
+### The UHF
+
+Also in the playground, `uhf` talks straight to other people's browsers. Everyone who tunes in to the same channel can hear each other, up to eight at a time.
+
+```slang
+chuck in tune from uhf.
+radio is hang on howbout tune with "bazzas 21st"
+radio then listen with yarn givin howbout alert with yarn
+radio then roll call with count givin howbout alert with count
+radio then yell with "Anyone got their ears on?"
+
+alert on the barbie with it
+  Crikey! it
+fair go.
+```
+
+`yell` takes anything you could put in JSON. `roll call` runs whenever someone comes or goes, and `grab mates from radio` is how many are there now. A public [PeerJS](https://peerjs.com) server introduces everyone, then it's browser to browser, which means people on a channel can see each other's IP address. Anyone who guesses the channel can join, so pick a good one.
 
 Add a version to a library's name to stop it changing under you: `from "three@0.180.0"`.
 

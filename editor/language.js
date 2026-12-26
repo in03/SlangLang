@@ -8,7 +8,7 @@ const words = require("./words.js");
 const METHODS = ("to upper case|to lower case|trim|split|slice|includes|starts with|ends with|replace all|repeat|pad start|pad end|at|length|" +
   "map|filter|reduce|for each|find|find index|some|every|sort|reverse|join|concat|index of|flat|flat map|entries|keys|values|" +
   "push|has|get|set|add|delete|to fixed|to string").split("|");
-const LIBRARIES = { maths: "Sums: sqrt, floor, random, max...", json: "parse and stringify", fs: "Files. Not in the playground", path: "File paths", telly: "A screen to draw on. Playground only" };
+const LIBRARIES = { maths: "Sums: sqrt, floor, random, max...", json: "parse and stringify", fs: "Files. Not in the playground", path: "File paths", telly: "A screen to draw on. Playground only", uhf: "Talks to other browsers. Playground only" };
 const KINDS = { function: "A function", param: "A parameter", loop: "Set by the loop", caught: "The error that was caught", import: "From a library", let: "A variable" };
 const phrases = Object.keys(words).sort((a, b) => b.length - a.length);
 

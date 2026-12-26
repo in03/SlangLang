@@ -16,7 +16,8 @@
     "@fontsource/gochi-hand": "^6.0.0",
     "codemirror": "^5.65.16",
     "esbuild": "^0.27.2",
-    "fflate": "^0.8.2"
+    "fflate": "^0.8.2",
+    "peerjs": "1.5.5"
   },
   "keywords": [
     "programming-language",

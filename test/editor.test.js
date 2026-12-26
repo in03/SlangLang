@@ -136,6 +136,8 @@ test("the skill's program runs", () => {
   const skill = fs.readFileSync(path.join(root, "skills/slanglang/SKILL.md"), "utf8");
   assert.doesNotThrow(() => compile(skill.match(/## A whole program\n\n```slang\n([^]*?)```/)[1]));
 });
-test("Roo dodge compiles", () => {
-  assert.doesNotThrow(() => compile(fs.readFileSync(path.join(root, "examples/playground/roo_dodge.slang"), "utf8")));
-});
+for (const file of fs.readdirSync(path.join(root, "examples/playground"))) {
+  test(`playground example ${file} compiles`, () => {
+    assert.doesNotThrow(() => compile(fs.readFileSync(path.join(root, "examples/playground", file), "utf8")));
+  });
+}
