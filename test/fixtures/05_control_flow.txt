@@ -1,0 +1,22 @@
+=== Control Flow Test ===
+You're an adult
+Not bad
+apple
+banana
+cherry
+pies
+5
+sauce
+tomato
+roll
+3
+0
+1
+2
+3
+0
+1
+2
+4
+5
+All control flow tested!

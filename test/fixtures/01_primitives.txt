@@ -1,0 +1,11 @@
+=== Primitives Test ===
+Gday mate
+Bruce
+42
+6
+9.99
+2.5
+true
+false
+null
+All primitives tested!

@@ -1,35 +1,32 @@
 {
   "name": "slanglang",
   "displayName": "SlangLang",
-  "description": "Syntax highlighting for SlangLang - Australian slang programming language",
-  "version": "0.2.0",
+  "description": "Colours, autocomplete, mistakes and hovers for SlangLang, the Australian programming language",
+  "version": "0.4.0",
   "publisher": "slanglang",
-  "engines": {
-    "vscode": "^1.60.0"
-  },
-  "categories": [
-    "Programming Languages"
-  ],
+  "license": "MIT",
+  "repository": { "type": "git", "url": "https://github.com/in03/SlangLang" },
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages"],
+  "main": "./extension.js",
   "contributes": {
-    "languages": [
-      {
-        "id": "slang",
-        "aliases": [
-          "SlangLang",
-          "slang"
-        ],
-        "extensions": [
-          ".slang"
-        ],
-        "configuration": "./language-configuration.json"
-      }
-    ],
-    "grammars": [
-      {
-        "language": "slang",
-        "scopeName": "source.slang",
-        "path": "./syntaxes/slanglang.tmLanguage.json"
-      }
-    ]
+    "languages": [{
+      "id": "slang",
+      "aliases": ["SlangLang", "slang"],
+      "extensions": [".slang"],
+      "configuration": "./language-configuration.json"
+    }],
+    "grammars": [{
+      "language": "slang",
+      "scopeName": "source.slang",
+      "path": "./syntaxes/slanglang.tmLanguage.json"
+    }],
+    "commands": [{ "command": "slanglang.run", "title": "Run this file", "category": "SlangLang", "icon": "$(play)" }],
+    "menus": {
+      "editor/title/run": [{ "command": "slanglang.run", "when": "editorLangId == slang", "group": "navigation" }]
+    },
+    "configurationDefaults": {
+      "[slang]": { "editor.tabSize": 2, "editor.insertSpaces": true, "editor.wordBasedSuggestions": "off" }
+    }
   }
 }

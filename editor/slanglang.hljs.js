@@ -4,13 +4,13 @@
  */
 export default function(hljs) {
   const KEYWORDS = {
-    keyword: 'if or otherwise make tracks scoffin dealin pass the from every in til fully sick full got prep barbie with and fair go serve on howbout',
+    keyword: 'if or otherwise make tracks scoffin dealin pass the from every in til fully sick full got prep barbie with and fair go serve on howbout givin',
     built_in: 'crikey grab at chuck lot mates call bugger suss gimme another shrimp ditch drop last first snag sheepshear top up tossin noice oi',
     type: 'flamin frothin spewin esky tuckshop empty',
     literal: 'yeah nah nothin empty',
   };
 
-  const OPERATORS = 'is then tops cops equals not as plus minus times dividedby';
+  const OPERATORS = 'is then tops cops equals not as plus minus times dividedby leftover';
 
   const SLANG_STRING = {
     className: 'string',
@@ -37,12 +37,15 @@ export default function(hljs) {
 
   const COMMENT = {
     className: 'comment',
-    begin: /#/,
-    end: /$/
+    variants: [
+      { begin: /\baussie\s+aussie\s+aussie\b/, end: /\boi\s+oi\s+oi\b/ },
+      { begin: /\boi(?=\s|$)/, end: /$/ }
+    ]
   };
 
   return {
     name: 'SlangLang',
+    case_insensitive: true,
     aliases: ['slang'],
     keywords: KEYWORDS,
     contains: [
@@ -56,10 +59,7 @@ export default function(hljs) {
       },
       {
         className: 'title.function',
-        begin: /\bprep\s+/,
-        end: /\s+barbie/,
-        excludeBegin: true,
-        excludeEnd: true
+        begin: /^\s*[\w ]+?(?=\s+on\s+the\s+barbie)/
       },
       {
         className: 'punctuation',

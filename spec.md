@@ -1,1036 +1,389 @@
-# SlangLang — Language Specification
+# SlangLang specification
 
-Version: 0.3 (Stable)
+Version 0.4
 
-SlangLang is a playful, Australian‑slang‑inspired programming language designed to feel conversational, readable, and symbol‑light. It transpiles to JavaScript and executes via Bun or Node, while deliberately presenting itself as a distinct language with its own syntax, grammar, and tooling.
+SlangLang is an indentation-based language made of Australian slang. It compiles to JavaScript and runs in Node, Bun and browsers.
 
-This document defines:
+**The guiding rule:** if a line of SlangLang can't be read aloud in an Australian accent without embarrassment, it probably violates the spec.
 
-* What is **currently implemented**
-* What is **explicitly planned** next
-* How the **lexer, grammar, parser, compiler, and runtime** are structured
+## 1. The basics
 
----
+### Lines and blocks
 
-## 1. Design Goals
-
-### Core Philosophy
-
-* Minimise symbolic punctuation
-* Prefer keywords over operators
-* Indentation defines structure
-* Readable aloud as near‑English slang
-* Deterministic grammar (Nearley, not regex‑driven)
-* Small, hackable core
-* **Multi-word identifiers** — variables can have natural, conversational names
-
-### Non‑Goals (for now)
-
-* Performance parity with JS
-* Static typing
-* Optimising compiler passes
-* Full JS interop surface
-
----
-
-## 2. File & Execution Model
-
-### Source Files
-
-* Extension: `.slang`
-* UTF‑8 text
-* Line‑based, indentation‑sensitive
-
-### Execution
-
-Typical usage:
-
-```
-aussie hello.slang
-```
-
-Under the hood:
-
-1. Source is lexed with Moo
-2. Parsed with Nearley grammar
-3. AST is generated
-4. AST is transpiled to JavaScript
-5. JS is executed immediately via Bun or Node
-
-No intermediate files are written by default.
-
-### Runtime Targets
-
-* Bun (preferred)
-* Node.js (supported)
-
----
-
-## 3. Lexical Structure (Lexer)
-
-### Lexer Technology
-
-* Moo stateful lexer
-* Custom INDENT / DEDENT handling
-* Context-aware bloody...mate string parsing
-
-### Whitespace & Indentation
-
-* Indentation is significant
-* Spaces only (tabs discouraged)
-* INDENT and DEDENT tokens are synthesized based on leading whitespace after newlines
-
-### Case Insensitivity
-
-All SlangLang keywords are **case-insensitive**. This allows for more natural, sentence-like code:
-
-```slang
-Crikey! "Hello"      // Capitalized at start of line
-crikey! "hello"      // lowercase works too
-If score tops 90,
-  Crikey! "Ripper!"
-Make tracks.
-```
-
-### Multi-Word Identifiers
-
-SlangLang supports **multi-word variable names** that feel natural and conversational. Keywords and punctuation act as boundaries:
-
-```slang
-scoffin the tasty morsel from sangas!
-  Crikey! the_tasty_morsel
-who's full?
-```
-
-Multi-word identifiers are joined with underscores in the compiled output: `the tasty morsel` → `the_tasty_morsel`.
-
-Boundary markers include:
-* Keywords (`from`, `is`, `in`, etc.)
-* Punctuation (`:`, `,`, `.`, `!`, `?`)
-* Newlines
+- One statement per line. A full stop at the end is optional, and lets you fit several on a line.
+- Indentation makes blocks. Indent the next line and you've started one, with no colon or bracket needed. Two spaces is the custom.
+- Every block has a closing line, like `fair go.` or `make tracks.` They're optional, but have to match the block if they're there.
+- A block with one statement can go on the same line, after a comma: `if beers tops 5, Crikey! "steady on"`
+- A line starting with `then` carries on from the line above.
+- Keywords can be in any case. Names can't.
 
 ### Comments
 
-SlangLang supports both line and block comments:
-
-**Line comments** start with `oi` followed by a space:
-
 ```slang
-oi This is a line comment
-x is 5  oi This won't work - oi must be at start of content
-```
+oi This is a comment
+x is 5 oi so is this
 
-**Block comments** use the classic Aussie chant:
-
-```slang
 aussie aussie aussie
-This is a block comment
-that spans multiple lines
+This one goes over
+several lines
 oi oi oi
 ```
 
-### Tokens (Implemented)
+### Names
 
-| Token           | Meaning                        |
-| --------------- | ------------------------------ |
-| `oi`            | Line comment start             |
-| `aussie aussie aussie` | Block comment open      |
-| `oi oi oi`      | Block comment close            |
-| `on`            | Function definition start      |
-| `barbie`        | Function body start marker     |
-| `with`          | Parameter list start           |
-| `and`           | Parameter/argument separator   |
-| `crikey`        | Print keyword (use with `!`)   |
-| `serve`         | Return keyword                 |
-| `fair` `go`     | Function block terminator      |
-| `yeah`          | Boolean true                   |
-| `nah`           | Boolean false                  |
-| `nothin`        | Null literal                   |
-| `is`            | Assignment operator            |
-| `bloody`        | Slang string/list item start   |
-| `mate`          | Slang string end delimiter     |
-| `flamin`        | Length‑based integer keyword   |
-| `frothin`       | Float literal keyword          |
-| `spewin`        | Float/length keyword (alias)   |
-| `esky`          | List literal keyword           |
-| `tuckshop`      | Dictionary literal keyword     |
-| `empty`         | Empty list/null value          |
-| `!`             | Print separator (after crikey) |
-| STRING          | Double‑quoted string           |
-| NUMBER          | Numeric literal (int or float) |
-| IDENT           | Identifier                     |
-| NL              | Newline                        |
-| INDENT / DEDENT | Block structure                |
+Names can have several words. In JavaScript they're joined with underscores, so `the tasty tucker` and `the_tasty_tucker` are the same thing.
 
-### Loop & Iteration Tokens
+`the` is optional when you use a name: after `pass the parcel, 5`, both `parcel` and `the parcel` work.
 
-| Token      | Meaning                           |
-| ---------- | --------------------------------- |
-| `scoffin`  | For-each loop over list           |
-| `dealin`   | For-each loop over dictionary     |
-| `pass`     | Range loop start                  |
-| `the`      | Article (part of multi-word id)   |
-| `from`     | Source specifier                  |
-| `every`    | Alternative for-loop              |
-| `in`       | Range/collection specifier        |
-| `til`      | While-not loop                    |
-| `fully`    | Loop end marker part              |
-| `sick`     | Loop end marker part              |
-| `who's`    | Loop end marker start             |
-| `full`     | Loop end marker part              |
-| `got`      | Loop end marker part              |
+These words can't be in names, because they join things together: `is`, `isn't`, `then`, `with`, `and`, `or`, `not`, `from`, `in`, `at`, `as`, `on`, `if`, `plus`, `minus`, `times`, `dividedby`, `leftover`, `tops`, `cops`, `equals`, `givin`. Most other keywords can't either. A few are fine: `the`, `last`, `first`, `full`, `got`, `lot`, `snag`, `shrimp`, `top`, `up`, `go`, `fair`, `make`, `call`, `pass`, `drop`.
 
-### Comparison & Arithmetic Tokens
+## 2. Values
 
-| Token         | Meaning                  |
-| ------------- | ------------------------ |
-| `tops`        | Greater than (>)         |
-| `cops`        | Less than (<)            |
-| `equals`      | Equality (===)           |
-| `not`         | Negation / not equals    |
-| `plus`        | Addition (+)             |
-| `minus`       | Subtraction (-)          |
-| `times`       | Multiplication (*)       |
-| `dividedby`   | Division (/)             |
-| `then`        | Method chaining          |
+| SlangLang | JavaScript |
+| --- | --- |
+| `yeah`, `nah` | `true`, `false` |
+| `nothin` | `null` |
+| `42`, `-3`, `3.14` | the same |
+| `"gday"` | `"gday"` |
+| `bloody Bruce mate` | `"Bruce"` |
+| `flamin ripper` | `6`, the number of letters in "ripper" |
+| `flamin 9.7` | `9` |
+| `frothin 9.99`, `spewin 9.99` | `9.99` |
+| `empty`, `empty esky` | `[]` |
+| `empty tuckshop` | `{}` |
 
-### Conditional Tokens
+**Bloody strings.** The text between `bloody` and `mate` is the string, with the spaces trimmed off the ends. If it needs to end in "mate", say it twice: `bloody g'day mate mate`. You can leave `mate` off when it's a single word at the end of a line or before a comma, and for anything in an esky.
 
-| Token       | Meaning              |
-| ----------- | -------------------- |
-| `if`        | Conditional start    |
-| `or`        | Else-if marker       |
-| `otherwise` | Else clause          |
-| `make`      | Conditional end part |
-| `tracks`    | Conditional end part |
-
-### List Operation Tokens
-
-| Token       | Meaning                    |
-| ----------- | -------------------------- |
-| `tossin`    | Append operation start     |
-| `noice`     | Append block end           |
-| `as`        | Dict entry assignment      |
-| `another`   | Append operation start (legacy) |
-| `shrimp`    | Append operation keyword (legacy) |
-| `ditch`     | Remove operation           |
-| `drop`      | Pop operation              |
-| `last`      | Last element specifier     |
-| `first`     | First element specifier    |
-| `snag`      | Element noun               |
-| `sheepshear`| Slice operation            |
-| `top`       | Append operation start           |
-| `up`        | Append operation part            |
-| `grab`      | Index/key access           |
-| `at`        | Access specifier           |
-
-### Import Tokens
-
-| Token   | Meaning                    |
-| ------- | -------------------------- |
-| `chuck` | Import statement start     |
-| `lot`   | Wildcard import keyword    |
-| `mates` | Alias introduction         |
-| `call`  | Alias keyword              |
-
-### Exception/Assertion Tokens
-
-| Token   | Meaning                    |
-| ------- | -------------------------- |
-| `bugger`| Throw exception            |
-| `suss`  | Assertion check            |
-
-### IO Tokens
-
-| Token   | Meaning                    |
-| ------- | -------------------------- |
-| `gimme` | Read from stdin            |
-
----
-
-## 4. Grammar & Parsing
-
-### Parser Technology
-
-* Nearley (Earley parser)
-* Grammar‑first design
-* No regex‑only parsing
-
-### Grammar Characteristics
-
-* Deterministic subset enforced
-* Multi-word identifier support
-* Statement‑oriented grammar
-
-### Program Structure
-
-```
-program → statement+
-```
-
----
-
-## 5. Primitives
-
-### Implemented Primitives
-
-| Slang    | Meaning       | JS Output |
-| -------- | ------------- | --------- |
-| `yeah`   | Boolean true  | `true`    |
-| `nah`    | Boolean false | `false`   |
-| `nothin` | Null          | `null`    |
-| `"text"` | String        | JS string |
-| `empty`  | Empty list    | `[]`      |
-
-### Slang Strings
-
-Strings can be written without quotes using `bloody` ... `mate` delimiters:
+## 3. Setting things
 
 ```slang
-x is bloody dave is a great guy mate
+beers is 5
+beers is beers plus 1
 ```
 
-Compiles to:
+`is` sets a name. If this function already has that name, it changes it. If not, it makes a new one. A name set inside an `if` or a loop can be used after it.
 
-```js
-let x = "dave is a great guy";
-```
-
-The content between `bloody` and `mate` is captured as a string literal (trimmed).
-
-### Integers
-
-Two forms supported:
-
-**Direct numerals:**
+**Functions keep to themselves.** Setting a name inside a function never touches one outside it. To change the outside one, say `our`:
 
 ```slang
-count is 42
-```
-
-**Length‑based (flamin):**
-
-The `flamin` keyword converts the following word to its character length:
-
-```slang
-x is flamin crazy
-```
-
-Compiles to:
-
-```js
-let x = 5;  // "crazy".length
-```
-
-### Floats
-
-The `frothin` or `spewin` keyword introduces a float literal:
-
-```slang
-price is frothin 3.50
-weight is spewin 2.5
-```
-
-Compiles to:
-
-```js
-let price = 3.50;
-let weight = 2.5;
-```
-
----
-
-## 6. Expressions
-
-### Implemented Expressions
-
-* Boolean literal (`yeah`, `nah`)
-* Null literal (`nothin`)
-* String literal (quoted or `bloody...mate`)
-* Numeric literal (direct or `flamin`/`frothin`/`spewin`)
-* Variable references
-* Arithmetic expressions (`plus`, `minus`, `times`, `dividedby`)
-* Comparison expressions (`tops`, `cops`, `equals`, `not equals`)
-* Index/key access (`grab X from Y`)
-* Function calls (`howbout funcname with args`)
-* Method chaining (`then`)
-* List expressions (`esky: items`)
-* Dictionary expressions (`tuckshop: entries`)
-
-### Method Chaining
-
-The `then` keyword enables fluent method chaining. Multi-word method names are converted to camelCase:
-
-**Without arguments:**
-
-```slang
-name is bloody bruce mate
-result is name then to upper case
-Crikey! result
-```
-
-Compiles to:
-
-```js
-let name = "bruce";
-let result = name.toUpperCase();
-console.log(result);  // "BRUCE"
-```
-
-**With arguments (comma-separated after `with`):**
-
-```slang
-text is bloody hello world mate
-result is text then slice with 0, 5
-Crikey! result
-```
-
-Compiles to:
-
-```js
-let text = "hello world";
-let result = text.slice(0, 5);
-console.log(result);  // "hello"
-```
-
-**Chaining multiple methods:**
-
-```slang
-messy is bloody   hello world   mate
-clean is messy then trim then to upper case
-Crikey! clean
-```
-
-Compiles to:
-
-```js
-let messy = "   hello world   ";
-let clean = messy.trim().toUpperCase();
-console.log(clean);  // "HELLO WORLD"
-```
-
-### Arithmetic Operators
-
-| Slang       | JS     | Example              |
-| ----------- | ------ | -------------------- |
-| `plus`      | `+`    | `x plus y`           |
-| `minus`     | `-`    | `x minus y`          |
-| `times`     | `*`    | `x times y`          |
-| `dividedby` | `/`    | `x dividedby y`      |
-
-Note: `plus` works on both numbers and strings (uses JS `+` operator).
-
-### Comparison Operators
-
-| Slang         | JS    | Example                |
-| ------------- | ----- | ---------------------- |
-| `tops`        | `>`   | `x tops 5`             |
-| `cops`        | `<`   | `x cops 10`            |
-| `equals`      | `===` | `x equals y`           |
-| `not equals`  | `!==` | `x not equals y`       |
-| `is`          | `===` | `x is y` (in compare)  |
-| `is not`      | `!==` | `x is not y`           |
-
----
-
-## 7. Statements
-
-### Assignment Statement
-
-```slang
-name is bloody Bruce mate
-count is 42
-length is flamin ripper
-price is frothin 9.99
-```
-
-* Declares and assigns a variable
-* Compiles to JS `let`
-
-### Print Statement
-
-```slang
-Crikey! "gday"
-Crikey! name
-Crikey! x plus y
-```
-
-* Outputs to stdout
-* Compiles to `console.log`
-* Keywords are case-insensitive (`crikey!`, `Crikey!`, `CRIKEY!` all work)
-
-### Return Statement
-
-```slang
-serve result
-```
-
-* Must appear inside a function
-* Compiles to JS `return`
-* Fits the "barbie" theme — you cook it, then serve it!
-
----
-
-## 8. Functions
-
-### Function Definition (New Syntax)
-
-The preferred way to define functions uses the "on the barbie" syntax:
-
-**No parameters:**
-
-```slang
-greet on the barbie:
-  Crikey! "gday"
-  serve yeah
+tally is 0
+sink one on the barbie
+  our tally is tally plus 1
 fair go.
 ```
 
-**With comma-separated parameters:**
+## 4. Expressions
+
+From loosest to tightest:
+
+| SlangLang | JavaScript |
+| --- | --- |
+| `x givin x times 2` | `(x) => x * 2` |
+| `or` | `\|\|` |
+| `and` | `&&` |
+| `not` | `!` |
+| `equals`, `is` | `===` |
+| `isn't`, `is not`, `not equals` | `!==` |
+| `tops`, `cops` | `>`, `<` |
+| `tops or equals`, `cops or equals` | `>=`, `<=` |
+| `plus`, `minus` | `+`, `-` |
+| `times`, `dividedby` (or `divided by`), `leftover` | `*`, `/`, `%` |
+| `hang on`, `minus x` | `await`, `-x` |
+| `then`, `sheepshear` | `.`, `.at()` |
+
+Brackets work as usual. Two special comparisons:
+
+- `x is nothin` is true for both `null` and `undefined`.
+- `x is empty` is true for an empty list, dictionary, string, Set or Map, and for nothin.
+
+### Calling functions
 
 ```slang
-add on the barbie with a, b:
+howbout greet with "Bruce", 5
+howbout greet
+greet
+```
+
+A line with just a name calls it. Arguments are separated by commas. A colon only ever comes before the contents of an esky, a tuckshop or a `tossin`.
+
+Arguments can be sums, but not comparisons, so `howbout f with x equals 5` compares the result with 5. When something follows a call, these rules decide where it ends:
+
+- A sum word followed by `howbout` ends it: `howbout f with 1 plus howbout f with 2` adds two calls together.
+- A comma doesn't end it. Use brackets: `Crikey! (howbout f with 1), 2`
+- `and` straight after an argument is an error, because it could be another argument or another condition. Use a comma for one, or brackets for the other: `if (howbout f with 1) and open`
+
+### Methods
+
+`then` calls a method. Spaces become camelCase, and any word is allowed.
+
+```slang
+name is bloody bruce mate
+Crikey! name then to upper case
+Crikey! name then slice with 0, 3 then starts with with "b"
+```
+
+`then length`, `then size` and `then message` read the property. For any other property, use `grab`.
+
+### Little functions
+
+`givin` makes a function in the middle of a line. Join parameters with `and`.
+
+```slang
+nums is esky: 3, 1, 2.
+total is nums
+  then filter with n givin n tops 1
+  then reduce with a and b givin a plus b, 0
+now is howbout setTimeout with (givin 5), 100
+```
+
+### Making new things
+
+`fresh` is JavaScript's `new`. The class name needs a capital letter.
+
+```slang
+today is fresh Date
+seen is fresh Set with esky: 1, 2
+```
+
+## 5. Printing and asking
+
+```slang
+Crikey! "gday"
+Crikey! 1, 2, 3
+gimme the name.
+```
+
+`gimme` waits for a line of input and puts it in that name.
+
+## 6. Lists and dictionaries
+
+### Esky (list)
+
+```slang
+sangas is esky: bloody ham, bloody curried egg, 5.
+nothing_in_it is esky.
+```
+
+### Tuckshop (dictionary)
+
+```slang
+menu is tuckshop: pies is 5, sauce is "tomato", "with a space" is 1.
+bare is tuckshop.
+```
+
+A key on its own uses the variable of that name: `tuckshop: pies, sauce.`
+
+### Over several lines
+
+Indent under the colon. Commas at the ends of lines are optional.
+
+```slang
+pub is tuckshop:
+  name is "The Royal"
+  staff is esky:
+    tuckshop: name is "Shaz", age is 30
+    tuckshop: name is "Bruce", age is 40
+  open is yeah
+```
+
+On one line, a dictionary inside a dictionary takes everything after it. Use brackets or separate lines if that's not what you want.
+
+### Getting and setting
+
+```slang
+menu is tuckshop: pies is 5.
+sangas is esky: 1, 2, 3.
+k is "pies"
+Crikey! grab pies from menu
+Crikey! grab 0 from sangas
+Crikey! grab menu at k
+grab pies from menu is 6
+```
+
+- **`from` takes the name itself, or a number.** `grab pies from menu` is `menu.pies`.
+- **`at` takes a value.** `grab menu at k` is `menu[k]`. Put sums in brackets: `grab sangas at (i plus 1)`.
+
+If there's also a variable called `pies`, `grab pies from menu` is an error, because it could mean either. Quote it to mean the name: `grab "pies" from menu`.
+
+### Changing lists
+
+| SlangLang | What it does |
+| --- | --- |
+| `sangas top up with 4, 5` | Adds to the end |
+| `ditch 4 from sangas.` | Removes the first match, if there is one |
+| `drop the last snag from sangas` | Takes the last one off and hands it over |
+| `drop the first snag from sangas` | Same, from the front |
+| `sangas sheepshear 0` | One item. Negative numbers count from the end |
+| `sheepshear sangas from 1 to 3` | A slice from 1 up to, but not including, 3 |
+| `tossin sangas: 6, 7.` | Adds to a list |
+| `tossin menu: pies as 5.` | Adds to a dictionary |
+| `another shrimp in sangas – 8.` | The old way to add one |
+
+## 7. Decisions
+
+```slang
+score is 70
+if score tops 90
+  Crikey! "Ripper!"
+or if score tops 50 and score cops 90
+  Crikey! "Not bad"
+otherwise
+  Crikey! "Yeah, nah"
+make tracks.
+```
+
+## 8. Loops
+
+```slang
+sangas is esky: 1, 2.
+menu is tuckshop: pies is 5.
+
+scoffin snag from sangas
+  Crikey! snag
+who's full?
+
+scoffin snag and i from sangas
+  Crikey! i, snag
+who's full?
+
+dealin from menu
+  Crikey! item, price
+who's full?
+
+dealin name and cost from menu
+  Crikey! name, cost
+who's full?
+
+pass the parcel, 5
+  Crikey! parcel
+who's got it?
+
+every beer in flamin three
+  Crikey! beer
+
+count is 0
+til count equals 3
+  count is count plus 1
+fully sick.
+```
+
+`pass the` and `every` count up from 0. `til` stops when its condition is true.
+
+`rack off.` leaves the loop. `carry on.` skips to the next go.
+
+## 9. Functions
+
+```slang
+greet on the barbie
+  Crikey! "gday"
+fair go.
+
+add on the barbie with a, b is 1
   serve a plus b
 fair go.
 ```
 
-**With `and`-separated parameters:**
+`serve` hands back a value. `b is 1` gives a parameter a value to fall back on. Functions can go inside other functions, and be passed around by name.
+
+`prep add barbie with a and b` is the old way and still works.
+
+### Waiting
+
+`hang on` waits for a promise. A function that uses it is async, so hang on for that too.
 
 ```slang
-greet on the barbie with name and age:
-  Crikey! name
-  serve yeah
+fetch it on the barbie with url
+  reply is hang on howbout fetch with url
+  serve hang on reply then text
+fair go.
 ```
 
-**With indented parameter list:**
+## 10. When things go wrong
 
 ```slang
-calculate on the barbie with
-  first value
-  second value
-  multiplier
-:
-  serve first value times second value times multiplier
+stock is nothin
+have a crack
+  suss if stock is nothin.
+  bugger "no pies left"
+she's cooked with err
+  Crikey! grab message from err
+either way
+  Crikey! "Next!"
 ```
 
-The `fair go.` terminator is **optional** when indentation is clear.
-
-### Function Calls
-
-**As statement (no args):**
-
-```slang
-greet
-```
-
-**With arguments:**
-
-```slang
-howbout greet with "Bruce"
-howbout add with 5 and 10
-```
-
----
-
-## 9. Data Structures
-
-### Esky (List)
-
-Declare a list using `esky:` followed by comma-separated items ending with `.`:
-
-```slang
-goodies is esky: bloody beer, bloody chips, bloody lamington.
-numbers is esky: 1, 2, 3.
-```
-
-Empty lists can be created by omitting the colon and items:
-
-```slang
-empty_list is esky.
-```
-
-Lists can contain variables as well as hardcoded values:
-
-```slang
-food is bloody chips mate.
-condiment is flamin sauce.
-
-goodies is esky: food, condiment, bloody beer.
-```
-
-Compiles to:
-
-```js
-let empty_list = [];
-let food = "chips";
-let condiment = 5;
-let goodies = [food, condiment, "beer"];
-```
-
-Empty lists can be created in multiple ways:
-
-```slang
-empty_list is empty esky.
-another_empty is esky.
-```
-
-### Tuckshop (Dictionary)
-
-Declare a dictionary using `tuckshop:` followed by key-value pairs:
-
-```slang
-menu is tuckshop: pies is 5, sauce is "tomato", roll is 3.
-```
-
-Empty dictionaries can be created by omitting the colon and entries:
-
-```slang
-empty_dict is tuckshop.
-```
-
-Dictionaries can contain variables as well as hardcoded values:
-
-```slang
-price is flamin 8.
-name is bloody hot dog mate.
-
-menu is tuckshop: food is name, cost is price, available is yeah.
-```
-
-Compiles to:
-
-```js
-let empty_dict = {};
-let price = 8;
-let name = "hot dog";
-let menu = { food: name, cost: price, available: true };
-```
-
-Empty dictionaries can be created in multiple ways:
-
-```slang
-empty_dict is empty tuckshop.
-another_empty is tuckshop.
-```
-
-### Index/Key Access (Grab)
-
-Access list elements by index:
-
-```slang
-Crikey! grab 0 from goodies
-```
-
-Access dictionary values by key:
-
-```slang
-Crikey! grab pies from menu
-```
-
-### List Operations
-
-**Append (Tossin - Inline):**
-
-```slang
-tossin goodies: food, condiment.
-```
-
-**Append (Tossin - Block):**
-
-```slang
-tossin goodies:
-  food,           # variable
-  bloody cheese,  # hardcoded string
-  flamin plates   # hardcoded number
-noice.
-```
-
-**Dictionary Append (Tossin):**
-
-```slang
-tossin menu:
-  food as bloody chips,
-  condiment as flamin sauce,
-  available as yeah
-noice.
-```
-
-**Top Up (Append Multiple Items):**
-
-```slang
-goodies top up with bloody chips, bloody sauce, flamin plates.
-```
-
-Appends multiple items to a list in a single statement.
-
-**Remove:**
-
-```slang
-ditch bloody chips from goodies.
-```
-
-**Pop Last:**
-
-```slang
-drop the last snag from goodies.
-```
-
-**Pop First:**
-
-```slang
-drop the first snag from goodies.
-```
-
-**Clear:**
-
-```slang
-goodies is empty
-```
-
-### Slicing (Sheepshear)
-
-Slice a list from start to end index:
-
-```slang
-snacks is sheepshear goodies from 1 in 3
-```
-
-Access single element:
-
-```slang
-Crikey! goodies sheepshear 0
-```
-
----
-
-## 10. Control Flow
-
-### Loops
-
-#### For-Each Loop (Scoffin)
-
-Iterate over list items:
-
-```slang
-scoffin snag from sangas!
-  Crikey! snag
-who's full?
-```
-
-The iterator variable name is user-defined. Multi-word iterators are supported.
-
-#### Dictionary Iteration (Dealin)
-
-Iterate over dictionary entries with built-in `item` (key) and `price` (value) variables:
-
-```slang
-dealin from menu!
-  Crikey! item
-  Crikey! price
-who's full?
-```
-
-#### Range Loop (Pass The Parcel)
-
-Loop a specified number of times:
-
-```slang
-pass the counter, flamin five!
-  Crikey! counter
-who's got it?
-```
-
-Note: `flamin five` = 4 iterations (length of "five").
-
-#### Alternative Range Loop (Every)
-
-```slang
-every num in flamin three:
-  Crikey! num
-```
-
-Note: `flamin three` = 5 iterations (length of "three").
-
-#### While-Not Loop (Til)
-
-Loop while condition is falsy:
-
-```slang
-til bag is empty.
-  Crikey! "still goin"
-fully sick.
-```
-
-### Loop Terminators
-
-| Syntax           | Used For          |
-| ---------------- | ----------------- |
-| `who's full?`    | scoffin, dealin   |
-| `who's got it?`  | pass the parcel   |
-| `fully sick.`    | til               |
-
-**Note:** All block terminators are **optional** when using indentation. The parser can infer block boundaries from dedent. Terminators add Aussie flavor and can help with error messages.
-
-### Conditionals
-
-```slang
-if age tops 18,
-  Crikey! "You're an adult"
-make tracks.
-```
-
-With else-if and else:
-
-```slang
-if score tops 90,
-  Crikey! "Ripper!"
-or if score tops 50,
-  Crikey! "Not bad"
-otherwise,
-  Crikey! "Better luck next time"
-make tracks.
-```
-
----
+- `bugger` throws an error. Give it a caught error to throw it again.
+- `suss if` throws if the condition is **true**. Indent a block under it to do something else instead.
+- `have a crack` needs `she's cooked`, `either way` or both.
 
 ## 11. Imports
 
-SlangLang supports importing both CommonJS and ES modules. The compiler generates appropriate syntax based on the target environment.
-
-### Named Import
+There's one verb, `chuck in`, and it goes at the top level.
 
 ```slang
-chuck in sqrt from math.
+chuck in sqrt and floor from maths.
+chuck in read file sync from fs.
+chuck in dayjs.
+chuck in "date-fns", mates call it dates.
+chuck in shout from "./pub.slang".
 ```
 
-**CommonJS (default):**
-```js
-const { sqrt } = require("math");
-```
+- **Some of it:** `chuck in this and that from library.`
+- **All of it:** `chuck in library.` Add `, mates call it nickname` to rename it. `chuck in the lot from library.` does the same.
+- Names with dashes, slashes or dots need quotes.
+- `maths` and `json` are JavaScript's own `Math` and `JSON`.
+- Everything at the top level of a `.slang` file can be chucked in by another one.
 
-**ES Modules (when target='esmodule'):**
-```js
-import { sqrt } from "math";
-```
+### How JavaScript libraries fit in
 
-### Wildcard Import
+SlangLang loads the library and sorts out the differences:
+
+1. Asking for `read file` looks for `read_file`, then `readFile`, then the same on the default export.
+2. Asking for the whole library gives you its default export, or everything if it hasn't got one.
+3. CommonJS and ES modules look the same from SlangLang.
+
+| JavaScript libraries want | SlangLang |
+| --- | --- |
+| A function call | `howbout chunk with nums, 2` |
+| A method | `app then listen with 3000` |
+| A property | `grab status from reply` |
+| A callback | `req and res givin res then send with "gday"` |
+| An options object | `tuckshop: maxAge is 5` |
+| A promise | `hang on` |
+| `new Thing()` | `fresh Thing` |
+
+What it can't do: extend classes, use `this`, tagged templates, decorators or JSX.
+
+### Compiling without running
+
+`transpile(source, target)` writes plain JavaScript instead. `"commonjs"` (the default) uses `require`, and `"esmodule"` uses `import`. The lookups in point 1 happen while the program runs, so here multi-word names just become camelCase.
+
+### The telly
+
+In the playground, `telly` is a library with two things in it: `screen`, a canvas to draw on, and `keys`, which says whether `left`, `right`, `up`, `down` and `space` are being pressed. It works with three.js, or on its own:
 
 ```slang
-chuck in the lot from fs.
+chuck in screen and keys from telly.
+brush is screen then get context with "2d"
+grab fillStyle from brush is "#ffc72c"
+brush then fill rect with 20, 20, 100, 100
 ```
 
-**CommonJS (default):**
-```js
-const fsmodule = require("fs");
-```
+Add a version to a library's name to stop it changing under you: `from "three@0.180.0"`.
 
-**ES Modules (when target='esmodule'):**
-```js
-import * as fsmodule from "fs";
-```
+## 12. Errors
 
-### Module Import with Alias
+Every error has the line, a plain description and, where possible, a way to fix it. There are three kinds:
 
-```slang
-chuck in path – mates call it pathlib.
-```
+- **Strewth!** The program doesn't make sense, or a library couldn't be found.
+- **She's cooked.** It broke while running.
+- **Bugger!** The program threw it on purpose.
 
-**CommonJS (default):**
-```js
-const pathlib = require("path");
-```
+Mistyped names are caught before the program runs.
 
-**ES Modules (when target='esmodule'):**
-```js
-import path from "path";
-const pathlib = path;
-```
+## 13. What's next
 
-### Accessing Module Properties
-
-Use `grab` to access properties and methods from imported modules:
-
-```slang
-chuck in the lot from fs.
-exists_sync_func is grab existsSync from fsmodule.
-result is howbout exists_sync_func with "file.txt".
-```
-
----
-
-## 12. Exceptions & Assertions
-
-### Throw Exception (Bugger)
-
-```slang
-bugger – "Something went wrong mate"
-```
-
-Compiles to:
-
-```js
-throw new Error("Something went wrong mate");
-```
-
-### Assertion (Suss)
-
-Inverted assertion — throws if condition is TRUE:
-
-```slang
-suss if count is nothin.
-```
-
-With custom error block:
-
-```slang
-suss if weight is nothin:
-  bugger – "need a weight mate"
-```
-
----
-
-## 13. IO
-
-### Input (Gimme)
-
-Read a line from stdin:
-
-```slang
-gimme count.
-```
-
-Compiles to async readline.
-
----
-
-## 14. Architecture
-
-### Pipeline
-
-```
-.slang file
-  ↓
-Lexer (moo + indentation + bloody/mate handling)
-  ↓
-Parser (nearley)
-  ↓
-AST (plain JS objects)
-  ↓
-Transpiler (AST → JS)
-  ↓
-Runtime execution (bun/node)
-```
-
-### AST Design
-
-* Minimal node types
-* Explicit node tagging
-* No implicit transformations
-
-### Compiler Strategy
-
-* Single‑pass AST to JS
-* No optimisation
-* Human‑readable JS output
-
----
-
-## 15. CLI Tooling
-
-### aussie CLI
-
-Responsibilities:
-
-* Read `.slang` file
-* Invoke compiler
-* Execute output immediately
-
-Planned enhancements:
-
-* `--ast` dump
-* `--js` emit only
-* `--check` parse‑only mode
-
----
-
-## 16. Development Roadmap
-
-### Completed (v0.2)
-
-* ✅ Esky (list) literals with bloody items
-* ✅ Tuckshop (dictionary) literals
-* ✅ List iteration (scoffin loop)
-* ✅ Dictionary iteration (dealin loop)
-* ✅ Range loops (pass the parcel, every)
-* ✅ While-not loop (til...fully sick)
-* ✅ Conditionals (if/or if/otherwise/make tracks)
-* ✅ Comparison operators (tops, cops, equals)
-* ✅ Arithmetic operators (plus, minus, times, dividedby)
-* ✅ List operations (append, remove, pop, slice)
-* ✅ Grab (index/key access)
-* ✅ Import statements (chuck in)
-* ✅ Function parameters (with...and)
-* ✅ Exception handling (bugger, suss)
-* ✅ Spewin as float/length keyword
-* ✅ Serve as return keyword
-* ✅ Multi-word identifier support
-* ✅ Top up with syntax for appending multiple items
-* ✅ Comments (oi line, aussie aussie aussie block)
-* ✅ New function syntax (on the barbie)
-* ✅ Optional block terminators
-* ✅ Method chaining (then, then...with)
-* ✅ Empty collections (`x is esky.`, `x is tuckshop.`)
-* ✅ Variables in collection literals
-* ✅ New tossin append syntax (replaces another shrimp)
-
-### Short Term
-
-* Input handling improvements
-* Better error messages
-* Resolve grammar ambiguities
-
-### Medium Term
-
-* REPL
-* Syntax highlighting
-* Module system
-
-### Long Term / Experimental
-
-* Single‑binary distribution via Bun
-* Self‑hosting grammar extensions
-* VS Code extension
-
----
-
-## 17. Guiding Rule
-
-If a line of SlangLang cannot reasonably be read aloud in an Australian accent without embarrassment, it probably violates the spec.
-
----
-
-## 18. Known Conflicts & Design Decisions
-
-### Keyword vs Identifier Conflicts
-
-Some words serve as both keywords and valid identifiers. The lexer handles this by:
-
-1. Matching longer keywords first (e.g., `dealin` before `deal`, `got` before `go`)
-2. Allowing certain keywords (`snag`, `got`, `full`, `last`, `first`, `lot`, `the`) to be used as identifiers in expressions
-
-### Multi-Word Identifier Boundaries
-
-Multi-word identifiers are delimited by:
-* Keywords that start new clauses (`from`, `in`, `is`, etc.)
-* Punctuation (`:`, `,`, `.`, `!`, `?`)
-* Indentation changes
-
-### Bloody Context
-
-The `bloody` keyword has two uses:
-1. **String literal**: `bloody text here mate` → `"text here"`
-2. **List item**: `bloody item,` or `bloody item.` → string item in esky
-
-The lexer disambiguates by looking ahead for `mate` (string) vs punctuation (list item).
-
-End of specification.
+- Strings with values inside them
+- Destructuring and spreading
+- Classes
+- A REPL
+- Longer little functions

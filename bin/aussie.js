@@ -1,206 +1,136 @@
 #!/usr/bin/env node
 const fs = require("fs");
-const vm = require("vm");
-const transpile = require("../compiler");
+const path = require("path");
+const { createRequire } = require("module");
+const { pathToFileURL } = require("url");
+const { compile } = require("../compiler.js");
+const { run, explain, formatError, SlangError } = require("../runtime.js");
 
-const inputFile = process.argv[2];
-if (!inputFile) {
-  console.error("Usage: aussie <file.slang>");
+const USAGE = `G'day. Here's how it works:
+
+  aussie file.slang           run it
+  aussie --check file.slang   look for mistakes without running it
+  aussie --js file.slang      print the JavaScript it turns into
+  aussie --ast file.slang     print the syntax tree
+  aussie --lsp                language server, for editors
+
+Add --debug to see JavaScript's side of the story when something breaks.`;
+
+const args = process.argv.slice(2);
+const flags = new Set(args.filter((a) => a.startsWith("--")));
+const file = args.find((a) => !a.startsWith("--"));
+const debug = flags.has("--debug") || !!process.env.SLANG_DEBUG;
+const colour = !!process.stderr.isTTY && !process.env.NO_COLOR;
+
+function die(err) {
+  const slang = explain(err);
+  console.error("\n" + formatError(slang, { colour }) + "\n");
+  if (debug) console.error((slang.cause || slang).stack);
   process.exit(1);
 }
 
-const source = fs.readFileSync(inputFile, "utf8");
-const sourceLines = source.split(/\r?\n/);
-
-// Block context detection - maps opening constructs to their terminators
-const BLOCK_TERMINATORS = {
-  // Pattern to match -> suggested terminator
-  "on the barbie": "fair go.",
-  "scoffin": "who's full?",
-  "dealin": "who's full?",
-  "pass the": "who's got it?",
-  "til ": "fully sick.",
-  "if ": "make tracks.",
-  "or if ": "make tracks.",
-  "otherwise": "make tracks.",
-};
-
-// Find the most recent unclosed block before a given line
-function findOpenBlock(lines, errorLine) {
-  const openBlocks = [];
-  let indentStack = [0];
-  
-  for (let i = 0; i < Math.min(errorLine, lines.length); i++) {
-    const line = lines[i];
-    const trimmed = line.trim().toLowerCase();
-    const indent = line.match(/^(\s*)/)[1].length;
-    
-    // Check for block openers
-    for (const [pattern, terminator] of Object.entries(BLOCK_TERMINATORS)) {
-      if (trimmed.includes(pattern)) {
-        openBlocks.push({ pattern, terminator, line: i + 1, indent });
-        break;
-      }
-    }
-    
-    // Check for block closers
-    const closers = ["fair go", "who's full", "who's got it", "fully sick", "make tracks"];
-    for (const closer of closers) {
-      if (trimmed.includes(closer)) {
-        // Pop matching block
-        if (openBlocks.length > 0) {
-          openBlocks.pop();
-        }
-      }
-    }
+// PowerShell's > writes UTF-16, so cope with that as well as UTF-8.
+function readSource(name) {
+  let bytes;
+  try { bytes = fs.readFileSync(name); }
+  catch (err) {
+    throw new SlangError(err.code === "EISDIR" ? `'${name}' is a folder, not a file.` : `Can't find '${name}'.`, {}, "Check the name and the folder you're in.");
   }
-  
-  return openBlocks.length > 0 ? openBlocks[openBlocks.length - 1] : null;
+  if (bytes[0] === 0xff && bytes[1] === 0xfe) return bytes.toString("utf16le").slice(1);
+  if (bytes[0] === 0xfe && bytes[1] === 0xff) return Buffer.from(bytes).swap16().toString("utf16le").slice(1);
+  return bytes.toString("utf8").replace(/^\uFEFF/, "");
 }
 
-function formatError(err, source) {
-  console.error("\n\x1b[31m✗ Strewth! Parse Error\x1b[0m\n");
-  
-  // Try to extract line/column info from nearley error (different formats)
-  let line = null, col = null;
-  
-  // Try "at line X col Y" format
-  let lineMatch = err.message.match(/at line (\d+) col (\d+)/);
-  if (lineMatch) {
-    line = parseInt(lineMatch[1]);
-    col = parseInt(lineMatch[2]);
+// ------------------------------------------------------------------ libraries
+const loaded = new Map(); // full path of a .slang file -> promise of its exports
+const loading = [];
+
+async function load(from, importer) {
+  if (from === "telly") throw new SlangError("There's no telly out here.", {}, "Programs that draw need the playground: https://slanglang.trevatt.co");
+  // "three@0.180.0" is for the playground. Here, you get the version you installed.
+  from = from.replace(/^(@?[^@]+)@[^/]+/, "$1");
+  const here = path.dirname(path.resolve(importer));
+  if (from.endsWith(".slang")) return loadSlang(path.resolve(here, from));
+  if (/^\.{1,2}\//.test(from) && !path.extname(from) && fs.existsSync(path.resolve(here, from + ".slang"))) {
+    return loadSlang(path.resolve(here, from + ".slang"));
   }
-  
-  // Try to find line info from error object if present
-  if (!line && err.token && err.token.line) {
-    line = err.token.line;
-    col = err.token.col || 1;
+  const need = createRequire(path.join(here, "slang.js"));
+  let found;
+  try { found = need.resolve(from); }
+  catch { found = findModern(from, here); }
+  if (!found) {
+    const local = from.startsWith(".") || path.isAbsolute(from);
+    throw new SlangError(`Can't find '${from}'.`, {}, local ? "Check the path. It's relative to the file doing the chuckin." : `If it's an npm library, install it first: npm install ${from}`);
   }
-  
-  // Search for source context in the error message if no line found
-  if (!line) {
-    // Try to find the token value in the source
-    const tokenMatch = err.message.match(/Unexpected (\w+) token: "([^"]+)"/);
-    if (tokenMatch) {
-      const tokenValue = tokenMatch[2];
-      // Find first occurrence of this token in source
-      for (let i = 0; i < sourceLines.length; i++) {
-        const idx = sourceLines[i].indexOf(tokenValue);
-        if (idx !== -1) {
-          line = i + 1;
-          col = idx + 1;
-          break;
-        }
-      }
-    }
-  }
-  
-  if (line && !isNaN(line)) {
-    // Show context (3 lines before and after)
-    const start = Math.max(0, line - 3);
-    const end = Math.min(sourceLines.length, line + 2);
-    
-    for (let i = start; i < end; i++) {
-      const lineNum = (i + 1).toString().padStart(4);
-      const prefix = (i + 1 === line) ? "\x1b[31m→\x1b[0m" : " ";
-      const lineContent = sourceLines[i] || "";
-      console.error(`${prefix} ${lineNum} | ${lineContent}`);
-      
-      if (i + 1 === line && col) {
-        // Show caret pointing to error column
-        const padding = " ".repeat(8 + col);
-        console.error(`${padding}\x1b[31m^\x1b[0m`);
-      }
-    }
-  }
-  
-  // Show the unexpected token
-  const tokenMatch = err.message.match(/Unexpected (\w+) token: "([^"]+)"/);
-  if (tokenMatch) {
-    console.error(`\n\x1b[33mUnexpected:\x1b[0m ${tokenMatch[1]} "${tokenMatch[2]}"`);
-  }
-  
-  // Provide helpful hints based on token type
-  if (tokenMatch) {
-    const tokType = tokenMatch[1];
-    const tokValue = tokenMatch[2];
-    
-    if (tokType === "BLOODY_ITEM") {
-      console.error(`\n\x1b[36mHint:\x1b[0m "bloody ${tokValue}" looks like a list item.`);
-      console.error(`      If you meant a string, add "mate" at the end: bloody ${tokValue} mate`);
-      console.error(`      List items (bloody X,) only work inside esky: declarations.`);
-    } else if (tokType === "SLANG_STRING") {
-      console.error(`\n\x1b[36mHint:\x1b[0m Slang strings need to end with "mate".`);
-    } else if (tokType === "DEDENT" || tokType === "NL" || tokType === "IDENT") {
-      // Check for unclosed blocks
-      const openBlock = findOpenBlock(sourceLines, line || 1);
-      if (openBlock) {
-        console.error(`\n\x1b[36mHint:\x1b[0m Looks like a block starting at line ${openBlock.line} might not be closed.`);
-        console.error(`      Try adding "${openBlock.terminator}" to close the "${openBlock.pattern}" block.`);
-      }
-    }
-  }
-  
-  // If no specific token hint, still check for unclosed blocks
-  if (!tokenMatch) {
-    const openBlock = findOpenBlock(sourceLines, sourceLines.length);
-    if (openBlock) {
-      console.error(`\n\x1b[36mHint:\x1b[0m Looks like a block starting at line ${openBlock.line} might not be closed.`);
-      console.error(`      Try adding "${openBlock.terminator}" to close the "${openBlock.pattern}" block.`);
-    }
-  }
-  
-  // Show simplified expected tokens
-  const expectMatch = err.message.match(/Instead, I was expecting to see one of the following:/);
-  if (expectMatch) {
-    const tokenMatches = err.message.matchAll(/A (\w+) token based on:/g);
-    const tokens = new Set();
-    for (const m of tokenMatches) {
-      const tok = m[1];
-      if (tok === "IDENT") tokens.add("identifier");
-      else if (tok === "STRING") tokens.add("string");
-      else if (tok === "NUMBER") tokens.add("number");
-      else if (tok === "SLANG_STRING") tokens.add("bloody...mate");
-      else if (tok.startsWith("KW_")) tokens.add(tok.replace("KW_", "").toLowerCase());
-    }
-    if (tokens.size > 0) {
-      const tokenList = Array.from(tokens).slice(0, 8);
-      console.error(`\n\x1b[33mExpected:\x1b[0m ${tokenList.join(", ")}${tokens.size > 8 ? ", ..." : ""}`);
-    }
-  }
-  
-  console.error("");
-  return true;
+  if (found.endsWith(".json")) return need(found);
+  return import(path.isAbsolute(found) ? pathToFileURL(found).href : found);
 }
 
-try {
-  const jsCode = transpile(source);
-  
-  try {
-    vm.runInThisContext(jsCode, { filename: inputFile });
-  } catch (runtimeErr) {
-    console.error("\n\x1b[31m✗ Runtime Error\x1b[0m\n");
-    console.error(runtimeErr.message);
-    
-    // Try to show generated JS for debugging
-    if (process.env.SLANG_DEBUG) {
-      console.error("\n\x1b[33mGenerated JS:\x1b[0m");
-      console.error(jsCode);
-    }
-    process.exit(1);
+function loadSlang(full) {
+  if (loading.includes(full)) {
+    throw new SlangError(`'${path.basename(full)}' is chucking itself in, by way of ${loading.map((f) => path.basename(f)).join(" and ")}.`, {}, "Move the shared bits into a third file.");
   }
-} catch (parseErr) {
-  if (!formatError(parseErr, source)) {
-    // Fallback to raw error
-    console.error("\n\x1b[31m✗ Error\x1b[0m\n");
-    console.error(parseErr.message);
+  if (!loaded.has(full)) {
+    loading.push(full);
+    loaded.set(full, (async () => {
+      try { return await run(readSource(full), { load, gimme, file: full }); }
+      finally { loading.splice(loading.indexOf(full), 1); }
+    })());
   }
-  
-  // Show full stack in debug mode
-  if (process.env.SLANG_DEBUG) {
-    console.error("\n\x1b[33mFull stack:\x1b[0m");
-    console.error(parseErr.stack);
-  }
-  
-  process.exit(1);
+  return loaded.get(full);
 }
+
+// Some newer libraries only answer to `import`, which require.resolve can't see.
+function findModern(from, dir) {
+  const [, name, rest] = from.match(/^((?:@[^/]+\/)?[^/]+)(\/.*)?$/) || [];
+  if (!name || from.startsWith(".")) return null;
+  for (let d = dir; ; d = path.dirname(d)) {
+    const root = path.join(d, "node_modules", name);
+    if (fs.existsSync(path.join(root, "package.json"))) {
+      const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+      const choose = (e) => (typeof e === "string" ? e : Array.isArray(e) ? e.map(choose).find(Boolean) : e && choose(e.node || e.import || e.module || e.default));
+      const map = pkg.exports;
+      const key = "." + (rest || "");
+      const target = map && (typeof map === "object" && Object.keys(map)[0]?.startsWith(".") ? choose(map[key]) : !rest && choose(map));
+      return target ? path.join(root, target) : null;
+    }
+    if (d === path.dirname(d)) return null;
+  }
+}
+
+// ------------------------------------------------------------------ gimme
+let lines = null;
+async function gimme(name) {
+  if (process.stdin.isTTY) process.stdout.write(`${name}? `);
+  lines = lines || require("readline").createInterface({ input: process.stdin })[Symbol.asyncIterator]();
+  const { value, done } = await lines.next();
+  return done ? null : value;
+}
+
+// ------------------------------------------------------------------ off we go
+async function main() {
+  if (flags.has("--lsp")) return require("../editor/lsp.js").start();
+  if (flags.has("--version")) return console.log(require("../package.json").version);
+  if (!file) {
+    console.log(USAGE);
+    process.exit(flags.has("--help") || !args.length ? 0 : 1);
+  }
+  const source = readSource(file);
+  if (flags.has("--check") || flags.has("--js") || flags.has("--ast")) {
+    let program;
+    try { program = compile(source, { target: "esmodule", exports: true }); }
+    catch (err) { throw Object.assign(err, { file, source }); }
+    if (flags.has("--js")) return console.log(program.js);
+    if (flags.has("--ast")) return console.log(JSON.stringify(program.ast, (k, v) => (["v", "at", "home", "declares"].includes(k) ? undefined : v), 2));
+    return console.log(`${path.basename(file)} is good as gold.`);
+  }
+  // Anything that breaks after the main program is done, like in a timer
+  process.on("uncaughtException", die);
+  process.on("unhandledRejection", die);
+  const full = path.resolve(file);
+  loading.push(full);
+  await run(source, { load, gimme, file: full });
+  if (lines) lines.return();
+}
+
+main().catch(die);

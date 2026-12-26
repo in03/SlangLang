@@ -1,0 +1,13 @@
+=== List Operations Test ===
+[ 'apple', 'banana', 'cherry', 'date', 'elderberry' ]
+{ pies: 5, sauce: 'tomato', roll: 3 }
+[ 'banana', 'cherry', 'date', 'elderberry' ]
+elderberry
+[ 'banana', 'cherry', 'date' ]
+banana
+[ 'cherry', 'date' ]
+[]
+[ 2, 3 ]
+1
+5
+All list operations tested!

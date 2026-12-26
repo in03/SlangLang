@@ -33,7 +33,7 @@ Crikey! items
 
 oi Slicing (sheepshear) - range
 numbers is esky: 1, 2, 3, 4, 5.
-slice is sheepshear numbers from 1 in 3
+slice is sheepshear numbers from 1 to 3
 Crikey! slice
 
 oi Slicing - single element
@@ -41,8 +41,7 @@ first is numbers sheepshear 0
 Crikey! first
 
 oi Slicing - last element
-last_index is numbers minus 1
-last is numbers sheepshear last_index
+last is numbers sheepshear -1
 Crikey! last
 
 Crikey! "All list operations tested!"
