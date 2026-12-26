@@ -41,8 +41,7 @@ first is numbers sheepshear 0
 Crikey! first
 
 oi Slicing - last element
-last_index is numbers minus 1
-last is numbers sheepshear last_index
+last is numbers sheepshear -1
 Crikey! last
 
 Crikey! "All list operations tested!"

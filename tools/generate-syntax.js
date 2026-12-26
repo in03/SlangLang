@@ -16,7 +16,7 @@ const fs = require("fs");
 const path = require("path");
 
 // Import keywords directly from the lexer
-const { KEYWORDS, getAllKeywords } = require("../lexer");
+const { KEYWORDS, PHRASES, getAllKeywords } = require("../lexer");
 
 // Generate VS Code TextMate grammar
 function generateTMLanguage(keywords) {
@@ -51,7 +51,12 @@ function generateTMLanguage(keywords) {
         "patterns": [
           {
             "name": "comment.line.slang",
-            "match": "#.*$"
+            "match": "(?i)(?<![\\w'])oi(?=\\s|$)(?!\\s+oi\\s+oi).*$"
+          },
+          {
+            "name": "comment.block.slang",
+            "begin": "(?i)\\baussie\\s+aussie\\s+aussie\\b",
+            "end": "(?i)\\boi\\s+oi\\s+oi\\b"
           }
         ]
       },
@@ -103,11 +108,11 @@ function generateTMLanguage(keywords) {
         "patterns": [
           {
             "name": "keyword.operator.slang",
-            "match": `\\b(${keywords.operator.filter(op => !op.includes("'")).join("|")})\\b`
+            "match": `(?i)\\b(${keywords.operator.filter(op => !op.includes("'")).join("|")})\\b`
           },
           {
             "name": "keyword.operator.slang",
-            "match": `(?<![a-zA-Z])(${keywords.operator.filter(op => op.includes("'")).join("|")})(?![a-zA-Z])`
+            "match": "(?i)(?<![a-zA-Z])(isn't)(?![a-zA-Z])"
           },
           {
             "name": "keyword.operator.punctuation.slang",
@@ -119,7 +124,7 @@ function generateTMLanguage(keywords) {
         "patterns": [
           {
             "name": "keyword.other.slang",
-            "match": `\\b(${keywords.builtin.join("|")})\\b`
+            "match": `(?i)\\b(${keywords.builtin.join("|")})\\b`
           }
         ]
       },
@@ -127,7 +132,11 @@ function generateTMLanguage(keywords) {
         "patterns": [
           {
             "name": "keyword.control.slang",
-            "match": `\\b(${[...keywords.control, ...keywords.loop].join("|")})\\b`
+            "match": `(?i)\\b(${[...keywords.control, ...keywords.loop].join("|")})\\b`
+          },
+          {
+            "name": "keyword.control.slang",
+            "match": `(?i)\\b(${PHRASES.join("|")})\\b`.replace(/ /g, "\\s+")
           },
           {
             "name": "keyword.control.loop-end.slang",
@@ -139,14 +148,13 @@ function generateTMLanguage(keywords) {
         "patterns": [
           {
             "name": "keyword.function.slang",
-            "match": `\\b(${keywords.function.join("|")})\\b`
+            "match": `(?i)\\b(${keywords.function.join("|")})\\b`
           },
           {
             "name": "entity.name.function.slang",
-            "match": "\\b(prep)\\s+(\\w+)",
+            "match": "^\\s*([\\w ]+?)(?=\\s+on\\s+the\\s+barbie)",
             "captures": {
-              "1": { "name": "keyword.function.slang" },
-              "2": { "name": "entity.name.function.definition.slang" }
+              "1": { "name": "entity.name.function.definition.slang" }
             }
           }
         ]
@@ -155,7 +163,7 @@ function generateTMLanguage(keywords) {
         "patterns": [
           {
             "name": "storage.type.slang",
-            "match": `\\b(${keywords.type.join("|")})\\b`
+            "match": `(?i)\\b(${keywords.type.join("|")})\\b`
           }
         ]
       },
@@ -234,12 +242,15 @@ export default function(hljs) {
 
   const COMMENT = {
     className: 'comment',
-    begin: /#/,
-    end: /$/
+    variants: [
+      { begin: /\\baussie\\s+aussie\\s+aussie\\b/, end: /\\boi\\s+oi\\s+oi\\b/ },
+      { begin: /\\boi(?=\\s|$)/, end: /$/ }
+    ]
   };
 
   return {
     name: 'SlangLang',
+    case_insensitive: true,
     aliases: ['slang'],
     keywords: KEYWORDS,
     contains: [
@@ -253,10 +264,7 @@ export default function(hljs) {
       },
       {
         className: 'title.function',
-        begin: /\\bprep\\s+/,
-        end: /\\s+barbie/,
-        excludeBegin: true,
-        excludeEnd: true
+        begin: /^\\s*[\\w ]+?(?=\\s+on\\s+the\\s+barbie)/
       },
       {
         className: 'punctuation',
@@ -293,36 +301,10 @@ function generateKeywordsJSON() {
   }, null, 2);
 }
 
-// Generate VS Code extension package.json
-function generateVSCodePackage() {
-  return JSON.stringify({
-    "name": "slanglang",
-    "displayName": "SlangLang",
-    "description": "Syntax highlighting for SlangLang - Australian slang programming language",
-    "version": "0.2.0",
-    "publisher": "slanglang",
-    "engines": { "vscode": "^1.60.0" },
-    "categories": ["Programming Languages"],
-    "contributes": {
-      "languages": [{
-        "id": "slang",
-        "aliases": ["SlangLang", "slang"],
-        "extensions": [".slang"],
-        "configuration": "./language-configuration.json"
-      }],
-      "grammars": [{
-        "language": "slang",
-        "scopeName": "source.slang",
-        "path": "./syntaxes/slanglang.tmLanguage.json"
-      }]
-    }
-  }, null, 2);
-}
-
 // Generate VS Code language configuration
 function generateLanguageConfig() {
   return JSON.stringify({
-    "comments": { "lineComment": "#" },
+    "comments": { "lineComment": "oi", "blockComment": ["aussie aussie aussie", "oi oi oi"] },
     "brackets": [["(", ")"], ["[", "]"], ["{", "}"]],
     "autoClosingPairs": [
       { "open": "\"", "close": "\"" },
@@ -332,11 +314,41 @@ function generateLanguageConfig() {
     ],
     "surroundingPairs": [["\"", "\""], ["(", ")"], ["[", "]"], ["{", "}"]],
     "indentationRules": {
-      "increaseIndentPattern": "^.*(barbie|!|:)\\s*$",
+      "increaseIndentPattern": "^.*(barbie|!|:|^\\s*(if|or if|til|otherwise)\\b.*[,.])\\s*$",
       "decreaseIndentPattern": "^\\s*(who's full\\?|who's got it\\?|fully sick\\.|make tracks\\.|otherwise,).*$"
     },
     "wordPattern": "[a-zA-Z_][a-zA-Z0-9_]*"
   }, null, 2);
+}
+
+// Generate Vim and Neovim syntax
+function generateVim(keywords) {
+  const words = (list) => list.filter((w) => !w.includes("'")).join(" ");
+  return `" SlangLang. Generated by tools/generate-syntax.js
+if exists("b:current_syntax") | finish | endif
+syntax case ignore
+syntax keyword slangKeyword ${words([...keywords.control, ...keywords.loop, ...keywords.function])}
+syntax keyword slangBuiltin ${words(keywords.builtin.filter((w) => w !== "oi"))} our fresh
+syntax keyword slangOperator ${words(keywords.operator)}
+syntax keyword slangType ${words(keywords.type)}
+syntax keyword slangLiteral ${words(keywords.literal)}
+syntax match slangKeyword "\\<\\(${PHRASES.map((p) => p.replace(/ /g, "\\s\\+")).join("\\|")}\\)\\>"
+syntax match slangKeyword "\\<who's\\s\\+\\(full\\|got\\s\\+it\\)\\>"
+syntax match slangNumber "\\<\\d\\+\\(\\.\\d\\+\\)\\?\\>"
+syntax region slangString start=/"/ skip=/\\\\"/ end=/"/ oneline
+syntax match slangString "\\<bloody\\>.\\{-}\\(\\<mate\\>\\|[,.]\\@=\\|$\\)"
+syntax match slangComment "\\<oi\\(\\s.*\\)\\?$"
+syntax region slangComment start="\\<aussie\\s\\+aussie\\s\\+aussie\\>" end="\\<oi\\s\\+oi\\s\\+oi\\>"
+highlight default link slangKeyword Keyword
+highlight default link slangBuiltin Function
+highlight default link slangOperator Operator
+highlight default link slangType Type
+highlight default link slangLiteral Boolean
+highlight default link slangNumber Number
+highlight default link slangString String
+highlight default link slangComment Comment
+let b:current_syntax = "slang"
+`;
 }
 
 // Main
@@ -378,7 +390,6 @@ function main() {
   console.log(`✅ Generated: slanglang.tmLanguage.json`);
 
   // Generate VS Code extension files
-  fs.writeFileSync(path.join(vscodeDir, "package.json"), generateVSCodePackage());
   fs.writeFileSync(path.join(vscodeDir, "language-configuration.json"), generateLanguageConfig());
   console.log(`✅ Generated: VS Code extension in editor/vscode/`);
 
@@ -386,6 +397,19 @@ function main() {
   const hljsCode = generateHighlightJS(keywords);
   fs.writeFileSync(path.join(editorDir, "slanglang.hljs.js"), hljsCode);
   console.log(`✅ Generated: slanglang.hljs.js`);
+
+  // The agent skill's reference comes from the same table as the website's
+  const reference = require("../playground/reference.js");
+  const table = reference.map(([title, rows]) => `## ${title}\n\n${rows.map(([js, slang]) => `JavaScript: \`${js}\`\n\`\`\`slang\n${slang}\n\`\`\``).join("\n\n")}`).join("\n\n");
+  fs.writeFileSync(path.join(__dirname, "..", "skills", "slanglang", "reference.md"), `# JavaScript to SlangLang\n\nGenerated from playground/reference.js by \`npm run build:syntax\`.\n\n${table}\n`);
+  console.log("✅ Generated: skills/slanglang/reference.md");
+
+  // Generate Vim syntax
+  fs.mkdirSync(path.join(editorDir, "vim", "syntax"), { recursive: true });
+  fs.mkdirSync(path.join(editorDir, "vim", "ftdetect"), { recursive: true });
+  fs.writeFileSync(path.join(editorDir, "vim", "syntax", "slang.vim"), generateVim(keywords));
+  fs.writeFileSync(path.join(editorDir, "vim", "ftdetect", "slang.vim"), "autocmd BufNewFile,BufRead *.slang setfiletype slang | setlocal shiftwidth=2 expandtab commentstring=oi\\ %s\n");
+  console.log(`✅ Generated: Vim syntax in editor/vim/`);
 
   // Generate CSS theme
   const css = generateCSS();
@@ -398,7 +422,6 @@ function main() {
   console.log(`✅ Generated: keywords.json`);
 
   console.log("\n🎉 Done!");
-  console.log("\nRun 'bun run build:vsix' to package and install the VS Code extension.");
   console.log("For web (Highlight.js): import editor/slanglang.hljs.js and editor/slanglang.css");
 }
 

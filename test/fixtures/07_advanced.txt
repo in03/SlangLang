@@ -1,0 +1,15 @@
+pavlova
+29.99
+6
+Final price after discount:
+198.00000000000003
+G'DAY WORLD
+Original shopping list:
+[ 'milk', 'bread', 'eggs', 'bacon' ]
+After adding avocado:
+[ 'milk', 'bread', 'eggs', 'bacon', 'avocado' ]
+After removing bread:
+[ 'milk', 'eggs', 'bacon', 'avocado' ]
+Bloody expensive
+Fibonacci of 8:
+21

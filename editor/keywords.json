@@ -27,6 +27,7 @@
     "full",
     "fully",
     "gimme",
+    "givin",
     "go",
     "got",
     "grab",
@@ -36,6 +37,7 @@
     "is",
     "isn't",
     "last",
+    "leftover",
     "lot",
     "make",
     "mate",
@@ -105,7 +107,8 @@
       "go",
       "serve",
       "on",
-      "howbout"
+      "howbout",
+      "givin"
     ],
     "operator": [
       "is",
@@ -118,7 +121,8 @@
       "plus",
       "minus",
       "times",
-      "dividedby"
+      "dividedby",
+      "leftover"
     ],
     "type": [
       "flamin",

@@ -20,7 +20,7 @@ quotient is a dividedby b
 Crikey! quotient
 text1 is bloody hello mate
 text2 is bloody world mate
-combined is text1 plus bloody " " mate plus text2
+combined is text1 plus " " plus text2
 Crikey! combined
 
 oi Comparison operators

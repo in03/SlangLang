@@ -1,391 +1,233 @@
-const moo = require("moo");
+// SlangLang lexer: turns source text into a flat list of tokens.
+//
+// Every token knows exactly where it came from ({ line, col, len }), so errors
+// can point at the right spot. Layout is reported as NL / INDENT / DEDENT.
+// Problems found while lexing become ERR tokens. The parser raises them when it
+// gets there, so the first mistake in the file is the first one you hear about.
 
 // =============================================================================
-// KEYWORD DEFINITIONS - Single source of truth for all SlangLang keywords
+// KEYWORDS - single source of truth, also used for syntax highlighting
 // =============================================================================
-// Categories are used for syntax highlighting. Add new keywords here.
 const KEYWORDS = {
   control:  ["if", "or", "otherwise", "make", "tracks"],
   loop:     ["scoffin", "dealin", "pass", "the", "from", "every", "in", "til", "fully", "sick", "full", "got"],
-  function: ["prep", "barbie", "with", "and", "fair", "go", "serve", "on", "howbout"],
-    operator: ["is", "then", "tops", "cops", "equals", "not", "as", "plus", "minus", "times", "dividedby"],
+  function: ["prep", "barbie", "with", "and", "fair", "go", "serve", "on", "howbout", "givin"],
+  operator: ["is", "then", "tops", "cops", "equals", "not", "as", "plus", "minus", "times", "dividedby", "leftover"],
   type:     ["flamin", "frothin", "spewin", "esky", "tuckshop", "empty"],
   builtin:  ["crikey", "grab", "at", "chuck", "lot", "mates", "call", "bugger", "suss", "gimme",
              "another", "shrimp", "ditch", "drop", "last", "first", "snag", "sheepshear", "top", "up", "tossin", "noice", "oi"],
   literal:  ["yeah", "nah", "nothin"],
   string:   ["bloody", "mate"],
-  special:  ["isn't", "who's"],  // Keywords with apostrophes (need regex, not kw())
+  special:  ["isn't", "who's"],
 };
 
-// Flatten all keywords into a single array
+// Only special as a whole phrase, so the words in them stay free for names.
+const PHRASES = ["have a crack", "she's cooked", "either way", "rack off", "carry on", "hang on"];
+
+// Keywords that are still fine inside a name ("the last snag", "full price").
+const SOFT = new Set(["the", "snag", "full", "got", "last", "first", "lot", "shrimp", "top", "up", "go", "fair",
+  "fully", "sick", "make", "tracks", "pass", "call", "mates", "drop", "another", "noice", "tossin", "prep"]);
+
 function getAllKeywords() {
-  const all = new Set();
-  for (const category of Object.values(KEYWORDS)) {
-    for (const kw of category) {
-      all.add(kw);
-    }
-  }
-  return Array.from(all).sort();
+  return [...new Set(Object.values(KEYWORDS).flat())].sort();
 }
 
-// Keywords that act as boundaries for multi-word identifiers (exclude apostrophe ones)
-const BOUNDARY_KEYWORDS = new Set(getAllKeywords().filter(k => !k.includes("'")));
+const RESERVED = new Set(getAllKeywords().filter((k) => !SOFT.has(k)));
 
-// Punctuation that acts as boundaries
-const BOUNDARY_PUNCTUATION = new Set([":", ",", ".", "!", "?", "–"]);
-
-// Helper to create case-insensitive keyword regex for moo (no /i flag allowed)
-// Converts "word" to /[Ww][Oo][Rr][Dd](?![a-zA-Z0-9_])/ (with negative lookahead for word boundary)
-function kw(word) {
-  const pattern = word.split('').map(c => {
-    if (/[a-z]/i.test(c)) {
-      return `[${c.toUpperCase()}${c.toLowerCase()}]`;
-    }
-    return c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); // escape special chars
-  }).join('');
-  // Add negative lookahead to prevent matching as prefix of longer identifier
-  return new RegExp(pattern + '(?![a-zA-Z0-9_])');
+class SlangError extends Error {
+  /** at: { line, col, len }, hint: how to fix it */
+  constructor(problem, at = {}, hint = "") {
+    super(problem + (at.line ? ` (line ${at.line})` : "") + (hint ? `\n${hint}` : ""));
+    this.name = "SlangError";
+    this.problem = problem;
+    this.hint = hint;
+    this.line = at.line;
+    this.col = at.col;
+    this.len = Math.max(1, at.len || 1);
+  }
 }
 
-function createLexer() {
-  const lexer = moo.states({
-    main: {
-      // Comments - must come before other tokens
-      // Line comment: oi ...
-      LINE_COMMENT: /[Oo][Ii](?![Oo][Ii])[ \t][^\n]*/,
-      // Block comment: aussie aussie aussie ... oi oi oi
-      BLOCK_COMMENT_START: { match: /[Aa][Uu][Ss][Ss][Ii][Ee][ \t]+[Aa][Uu][Ss][Ss][Ii][Ee][ \t]+[Aa][Uu][Ss][Ss][Ii][Ee]/, push: "blockComment" },
-      
-      WS: /[ \t]+/,
-      // Keywords - order matters for matching (case-insensitive)
-      KW_PREP: kw("prep"),
-      KW_BARBIE: kw("barbie"),
-      KW_WITH: kw("with"),
-      KW_CRIKEY: kw("crikey"),
-      KW_FAIR: kw("fair"),
-      KW_ISNT: /[Ii][Ss][Nn][\u2019'][Tt]/,  // Support both apostrophe types, case-insensitive
-      KW_IS: kw("is"),
-      KW_BLOODY: kw("bloody"),
-      KW_FLAMIN: kw("flamin"),
-      KW_FROTHIN: kw("frothin"),
-      KW_HOWBOUT: kw("howbout"),
-      KW_SPEWIN: kw("spewin"),
-      KW_MATE: kw("mate"),
-      
-      // Data structure keywords
-      KW_ESKY: kw("esky"),
-      KW_TUCKSHOP: kw("tuckshop"),
-      KW_EMPTY: kw("empty"),
-      
-      // Loop keywords
-      KW_SCOFFIN: kw("scoffin"),
-      KW_DEALIN: kw("dealin"),
-      KW_SERVE: kw("serve"),
-      KW_THEN: kw("then"),  // Must come before KW_THE!
-      KW_THE: kw("the"),
-      KW_FROM: kw("from"),
-      KW_PASS: kw("pass"),
-      KW_TIL: kw("til"),
-      KW_FULLY: kw("fully"),
-      KW_SICK: kw("sick"),
-      KW_WHOS: /[Ww][Hh][Oo][\u2019'][Ss]/,  // Support both apostrophe types, case-insensitive
-      KW_FULL: kw("full"),
-      KW_GOT: kw("got"),
-      KW_GO: kw("go"),
-      KW_EVERY: kw("every"),
-      KW_IN: kw("in"),
-      
-      // List operations
-      KW_ANOTHER: kw("another"),
-      KW_SHRIMP: kw("shrimp"),
-      KW_DITCH: kw("ditch"),
-      KW_DROP: kw("drop"),
-      KW_LAST: kw("last"),
-      KW_FIRST: kw("first"),
-      KW_SNAG: kw("snag"),
-      KW_SHEEPSHEAR: kw("sheepshear"),
-      KW_TOPS: kw("tops"),
-      KW_COPS: kw("cops"),
-      KW_TOP: kw("top"),
-      KW_UP: kw("up"),
-      KW_TOSSIN: kw("tossin"),
-      KW_NOICE: kw("noice"),
-      KW_GRAB: kw("grab"),
-      KW_AT: kw("at"),
-      
-      // Conditionals
-      KW_IF: kw("if"),
-      KW_OR: kw("or"),
-      KW_OTHERWISE: kw("otherwise"),
-      KW_MAKE: kw("make"),
-      KW_TRACKS: kw("tracks"),
-      
-      // Comparison operators (tops = >, cops = <)
-      KW_EQUALS: kw("equals"),
-      KW_NOT: kw("not"),
-      KW_AS: kw("as"),
-      KW_AND: kw("and"),
-      
-      // Arithmetic operators
-      KW_PLUS: kw("plus"),
-      KW_MINUS: kw("minus"),
-      KW_TIMES: kw("times"),
-      KW_DIVIDEDBY: kw("dividedby"),
-      
-      // Import keywords
-      KW_CHUCK: kw("chuck"),
-      KW_LOT: kw("lot"),
-      KW_MATES: kw("mates"),
-      KW_CALL: kw("call"),
-      
-      // Exception/assertion
-      KW_BUGGER: kw("bugger"),
-      KW_SUSS: kw("suss"),
-      
-      // IO
-      KW_GIMME: kw("gimme"),
-      
-      // Function declaration (new syntax)
-      KW_ON: kw("on"),
-      
-      // Comment keyword (for line-ending oi that didn't match LINE_COMMENT)
-      KW_OI: kw("oi"),
-      
-      // Punctuation
-      COLON: ":",
-      COMMA: ",",
-      DOT: ".",
-      BANG: "!",
-      QUESTION: "?",
-      DASH: "–",  // Keep for backwards compatibility with imports etc.
-      
-      BOOL: /[Yy][Ee][Aa][Hh]|[Nn][Aa][Hh]/,
-      NULL: kw("nothin"),
-      NUMBER: /-?[0-9]+(?:\.[0-9]+)?/,
-      STRING: /"(?:[^"\\]|\\.)*"/,
-      IDENT: /[a-zA-Z_][a-zA-Z0-9_]*/,
-      // Special characters that can appear in bloody...mate strings
-      SQUOTE: "'",
-      DQUOTE: "\"",
-      BACKTICK: "`",
-      CHAR: /[^\s]/,  // Fallback for any other single character
-      NL: { match: /\r?\n/, lineBreaks: true },
-    },
-    // Block comment state: aussie aussie aussie ... oi oi oi
-    blockComment: {
-      BLOCK_COMMENT_END: { match: /[Oo][Ii][ \t]+[Oo][Ii][ \t]+[Oo][Ii]/, pop: 1 },
-      BLOCK_COMMENT_CONTENT: { match: /[^oO]+|[oO](?![iI][ \t]+[oO][iI][ \t]+[oO][iI])/, lineBreaks: true },
-    }
-  });
+const WORD = /[\p{L}_$][\p{L}\p{N}_$]*(?:['’][\p{L}]+)*/uy;
+const NUMBER = /\d[\d_]*(?:\.\d+)?(?:[eE][+-]?\d+)?/y;
+const ESCAPES = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", 0: "\0" };
 
-  let indentStack = [0];
-  let queue = [];
-  let inBloodyString = false;
-  let bloodyStringContent = [];
-  
-  // Context for multi-word identifier accumulation
-  let multiWordContext = null; // { startKeyword: string, words: string[], boundaryKeywords: Set }
+function lex(source) {
+  // Windows editors love a byte order mark; nobody else does.
+  const lines = source.replace(/^\uFEFF/, "").split(/\r\n|\r|\n/);
+  const tokens = [];
+  const indents = [0];
+  let parens = 0;
+  let comment = null; // where an open block comment started
 
-  // Check if a token is a boundary
-  function isBoundary(tok) {
-    if (!tok) return true;
-    if (tok.type === "NL" || tok.type === "INDENT" || tok.type === "DEDENT") return true;
-    if (BOUNDARY_PUNCTUATION.has(tok.value)) return true;
-    // Check if it's a keyword token
-    if (tok.type.startsWith("KW_")) return true;
-    if (tok.type === "BOOL" || tok.type === "NULL" || tok.type === "NUMBER" || tok.type === "STRING") return true;
-    // Check if the identifier value is a boundary keyword
-    if (tok.type === "IDENT" && BOUNDARY_KEYWORDS.has(tok.value.toLowerCase())) return true;
-    return false;
-  }
+  const push = (type, value, line, col, len, extra) => {
+    const tok = { type, value, line, col, len, ...extra };
+    tokens.push(tok);
+    return tok;
+  };
+  const err = (line, col, len, problem, hint) =>
+    push("ERR", "", line, col, len, { error: new SlangError(problem, { line, col, len }, hint) });
 
-  function next() {
-    while (true) {
-      if (queue.length) return queue.shift();
-      let tok = lexer.next();
-      if (!tok) {
-        // Handle end of file while in bloody string mode
-        if (inBloodyString) {
-          throw new Error("Unterminated bloody...mate string");
+  for (let n = 0; n < lines.length; n++) {
+    const text = lines[n];
+    const line = n + 1;
+    let i = 0;
+    let started = false; // has this line produced a token yet?
+
+    // Called just before the first token on a line: works out the layout.
+    const start = () => {
+      if (started) return;
+      started = true;
+      if (parens > 0) return;
+      const lead = text.match(/^[ \t]*/)[0];
+      const width = lead.replace(/\t/g, "  ").length;
+      const first = tokens.length === 0;
+      // A line starting with "then" carries on from the one above.
+      if (!first && /^then(?![\p{L}\p{N}_])/iu.test(text.slice(lead.length))) return true;
+      if (!first) push("NL", "", tokens[tokens.length - 1].line, endCol(tokens), 1);
+      const now = indents[indents.length - 1];
+      if (width > now) {
+        indents.push(width);
+        push("INDENT", "", line, 1, Math.max(1, lead.length));
+      } else if (width < now) {
+        while (width < indents[indents.length - 1]) {
+          indents.pop();
+          push("DEDENT", "", line, lead.length + 1, 1);
         }
-        return tok;
-      }
-
-      // Handle bloody...mate string parsing
-      if (inBloodyString) {
-        if (tok.type === "KW_MATE") {
-          inBloodyString = false;
-          const content = bloodyStringContent.join("").trim();
-          bloodyStringContent = [];
-          return { type: "SLANG_STRING", value: content };
-        } else if (tok.type === "NL") {
-          throw new Error("Unexpected newline in bloody...mate string. Did you forget 'mate'?");
-        } else if (tok.type === "WS") {
-          // Preserve whitespace in bloody strings
-          bloodyStringContent.push(tok.value);
-          continue;
-        } else {
-          // Capture any token's value - including special chars like quotes
-          bloodyStringContent.push(tok.value || tok.text);
-          continue;
+        if (width !== indents[indents.length - 1]) {
+          err(line, 1, Math.max(1, lead.length), "This line's indentation doesn't match anything above it.",
+            "Line it up with the start of the block it belongs to.");
         }
       }
+    };
 
-      // Skip whitespace tokens
-      if (tok.type === "WS") continue;
-      
-      // Skip comments
-      if (tok.type === "LINE_COMMENT") continue;
-      if (tok.type === "BLOCK_COMMENT_START" || tok.type === "BLOCK_COMMENT_CONTENT" || tok.type === "BLOCK_COMMENT_END") continue;
+    while (i < text.length) {
+      const rest = text.slice(i);
 
-      // Check if this is the start of a bloody...mate string
-      if (tok.type === "KW_BLOODY") {
-        // Skip initial whitespace after "bloody"
-        let peek = lexer.next();
-        while (peek && peek.type === "WS") {
-          peek = lexer.next();
-        }
-        
-        if (!peek) {
-          return tok;
-        }
-        
-        // For BLOODY_ITEM detection, we need to check if it's a single word followed by boundary
-        // Collect everything until we can determine the type
-        let collectedTokens = [peek];
-        let collectedWS = [];
-        
-        let peek2 = lexer.next();
-        // Track whitespace separately for potential BLOODY_ITEM case
-        while (peek2 && peek2.type === "WS") {
-          collectedWS.push(peek2);
-          peek2 = lexer.next();
-        }
-        
-        if (peek2 && (peek2.type === "COMMA" || peek2.type === "NL")) {
-          // BLOODY_ITEM: bloody <word>,  or  bloody <word>\n
-          queue.push(peek2);
-          return { type: "BLOODY_ITEM", value: peek.value || peek.text };
-        } else if (peek2 && peek2.type === "DOT") {
-          // Could be BLOODY_ITEM (bloody word.) or string with internal dot (bloody word. more mate)
-          // Keep peeking to collect all dots and see what follows
-          let dots = ["."];
-          let peek3 = lexer.next();
-          
-          // Collect consecutive dots
-          while (peek3 && peek3.type === "DOT") {
-            dots.push(".");
-            peek3 = lexer.next();
-          }
-          
-          // Skip whitespace after dots
-          let wsAfterDots = [];
-          while (peek3 && peek3.type === "WS") {
-            wsAfterDots.push(peek3.value);
-            peek3 = lexer.next();
-          }
-          
-          if (!peek3 || peek3.type === "NL") {
-            // bloody word... at end of line → BLOODY_ITEM (dots are statement terminators)
-            if (peek3) queue.push(peek3);
-            // Push remaining dots back (all but one which terminates)
-            for (let i = 1; i < dots.length; i++) {
-              queue.push({ type: "DOT", value: "." });
-            }
-            queue.push({ type: "DOT", value: "." });
-            return { type: "BLOODY_ITEM", value: peek.value || peek.text };
-          } else {
-            // More content follows → multi-word string containing the dots
-            inBloodyString = true;
-            bloodyStringContent = [peek.value || peek.text, ...dots];
-            // Add whitespace
-            for (const ws of wsAfterDots) {
-              bloodyStringContent.push(ws);
-            }
-            bloodyStringContent.push(peek3.value || peek3.text);
-            continue;
-          }
-        } else if (peek2 && peek2.type === "KW_MATE") {
-          // Single word bloody string: bloody <word> mate
-          return { type: "SLANG_STRING", value: peek.value || peek.text };
-        } else {
-          // Multi-word bloody string - preserve whitespace
-          inBloodyString = true;
-          bloodyStringContent = [peek.value || peek.text];
-          // Add collected whitespace
-          for (const ws of collectedWS) {
-            bloodyStringContent.push(ws.value);
-          }
-          if (peek2) {
-            bloodyStringContent.push(peek2.value || peek2.text);
-          }
-          continue;
-        }
-      }
-
-      if (tok.type === "NL") {
-        let spaces = 0;
-        let peek = lexer.next();
-        if (peek && peek.type === "WS") {
-          spaces = peek.value.length;
-          peek = lexer.next();
-        }
-        
-        // Skip comments when peeking after newline
-        while (peek && (peek.type === "LINE_COMMENT" || peek.type === "BLOCK_COMMENT_START" || 
-               peek.type === "BLOCK_COMMENT_CONTENT" || peek.type === "BLOCK_COMMENT_END")) {
-          peek = lexer.next();
-          // If we hit another newline after comment, we need to re-process whitespace
-          if (peek && peek.type === "NL") {
-            peek = lexer.next();
-            if (peek && peek.type === "WS") {
-              spaces = peek.value.length;
-              peek = lexer.next();
-            } else {
-              spaces = 0;
-            }
-          }
-        }
-
-        let prevIndent = indentStack[indentStack.length - 1];
-        if (spaces > prevIndent) {
-          indentStack.push(spaces);
-          queue.push({ type: "INDENT", value: spaces });
-        } else if (spaces < prevIndent) {
-          while (spaces < indentStack[indentStack.length - 1]) {
-            indentStack.pop();
-            queue.push({ type: "DEDENT", value: spaces });
-          }
-        } else {
-          queue.push({ type: "NL", value: "\n" });
-        }
-        if (peek) queue.push(peek);
+      if (comment) {
+        const end = rest.match(/oi[ \t]+oi[ \t]+oi(?![\p{L}\p{N}_])/iu);
+        if (!end) break;
+        i += end.index + end[0].length;
+        comment = null;
         continue;
       }
-      return tok;
+      if (/^[ \t]/.test(rest)) { i++; continue; }
+
+      const atWord = i === 0 || !/[\p{L}\p{N}_$'’]/u.test(text[i - 1]);
+      const open = atWord && rest.match(/^aussie[ \t]+aussie[ \t]+aussie(?![\p{L}\p{N}_])/iu);
+      if (open) { comment = { line, col: i + 1, len: open[0].length }; i += open[0].length; continue; }
+      if (atWord && /^oi(?=[ \t]|$)/i.test(rest)) break;
+
+      const cont = start() === true;
+      const col = i + 1;
+      const ch = text[i];
+
+      // "quoted" strings, including the curly quotes phones insist on
+      if (ch === '"' || ch === "“" || ch === "”") {
+        const close = ch === '"' ? /"/ : /["”“]/;
+        let j = i + 1, out = "", bad = null;
+        while (j < text.length && !close.test(text[j])) {
+          if (text[j] === "\\" && j + 1 < text.length) {
+            const e = text[j + 1];
+            const u = e === "u" && text.slice(j + 2).match(/^[0-9a-f]{4}/i);
+            if (u) { out += String.fromCharCode(parseInt(u[0], 16)); j += 6; continue; }
+            out += e in ESCAPES ? ESCAPES[e] : e;
+            j += 2;
+          } else out += text[j++];
+        }
+        if (j >= text.length) {
+          err(line, col, text.length - i, "This string never ends.", 'Pop a closing " on the end of it.');
+          i = text.length;
+        } else {
+          push("STR", out, line, col, j + 1 - i);
+          i = j + 1;
+        }
+        continue;
+      }
+
+      NUMBER.lastIndex = i;
+      const prev = tokens[tokens.length - 1];
+      const operandBefore = prev && prev.line === line &&
+        (["NUM", "STR"].includes(prev.type) || prev.value === ")" || (prev.type === "WORD" && !RESERVED.has(prev.lower)));
+      if (ch === "-" && /\d/.test(text[i + 1] || "") && !operandBefore) NUMBER.lastIndex = i + 1;
+      const num = NUMBER.exec(text);
+      if (num) {
+        const len = num.index + num[0].length - i;
+        push("NUM", Number((ch === "-" ? "-" : "") + num[0].replace(/_/g, "")), line, col, len);
+        i += len;
+        continue;
+      }
+
+      WORD.lastIndex = i;
+      const word = WORD.exec(text);
+      if (word) {
+        const value = word[0].replace(/’/g, "'");
+        const lower = value.toLowerCase();
+        if (lower === "bloody") { i = bloody(text, i, line); continue; }
+        push("WORD", value, line, col, word[0].length, { lower, cont });
+        i += word[0].length;
+        continue;
+      }
+
+      if (/[-–—]/.test(ch)) push("PUNC", "–", line, col, 1, { raw: ch });
+      else if (/[:,.!?()]/.test(ch)) {
+        push("PUNC", ch, line, col, 1);
+        if (ch === "(") parens++;
+        if (ch === ")" && parens) parens--;
+      } else {
+        const sym = rest.match(/^(?:=>|===?|!==?|<=|>=|&&|\|\||\+\+|--|\+=|-=|[^\s\p{L}\p{N}])/u);
+        push("SYM", sym ? sym[0] : ch, line, col, sym ? sym[0].length : 1);
+        i += sym ? sym[0].length : 1;
+        continue;
+      }
+      i++;
     }
   }
 
-  return {
-    next,
-    reset: (...args) => { 
-      indentStack = [0]; 
-      queue = []; 
-      inBloodyString = false;
-      bloodyStringContent = [];
-      multiWordContext = null;
-      lexer.reset(...args); 
-    },
-    save: lexer.save.bind(lexer),
-    formatError: lexer.formatError.bind(lexer),
-    has: (name) => {
-      const synthetics = ["INDENT", "DEDENT", "SLANG_STRING", "BLOODY_ITEM", "MULTI_WORD_IDENT", "LINE_COMMENT", "BLOCK_COMMENT_START", "BLOCK_COMMENT_CONTENT", "BLOCK_COMMENT_END"];
-      return synthetics.includes(name) || lexer.has(name);
-    },
-  };
+  if (comment) {
+    err(comment.line, comment.col, comment.len, "This block comment never ends.", "Finish the chant: oi oi oi");
+  }
+  const lastLine = tokens.length ? tokens[tokens.length - 1].line : 1;
+  if (tokens.length) push("NL", "", lastLine, endCol(tokens), 1);
+  while (indents.length > 1) { indents.pop(); push("DEDENT", "", lastLine, endCol(tokens), 1); }
+  push("EOF", "", lastLine, endCol(tokens), 1);
+  return tokens;
+
+  // bloody ... mate. Returns the index to carry on from.
+  function bloody(text, i, line) {
+    const col = i + 1;
+    const from = i + 6;
+    const body = text.slice(from);
+    const add = (value, len, extra) => { push("STR", value, line, col, 6 + len, { slang: true, ...extra }); return from + len; };
+
+    // One word then punctuation: bloody beer, / bloody beer.
+    const single = body.match(/^[ \t]+([^\s,.!?:()]+)(?=[ \t]*(?:,|\)|\.?[ \t]*$|\.?[ \t]+oi[ \t]))/i);
+    if (single && !/^mate$/i.test(single[1])) return add(single[1], single[0].length);
+
+    const ends = [...body.matchAll(/(?<![\p{L}\p{N}_'’])mate(?![\p{L}\p{N}_'’])/giu)];
+    const nextItem = body.search(/,[ \t]*bloody(?![\p{L}\p{N}_])/i);
+    // "g'day mate mate" - the last mate in a row is the one that ends it.
+    let end = 0;
+    while (ends[end + 1] && /^[ \t]+$/.test(body.slice(ends[end].index + 4, ends[end + 1].index))) end++;
+    if (ends.length && (nextItem < 0 || ends[0].index < nextItem)) {
+      const m = ends[end].index;
+      return add(body.slice(0, m).trim(), m + 4);
+    }
+
+    // No mate: ditch bloody chips from goodies.
+    const ditch = /^\s*ditch\s/i.test(text) && body.match(/^[ \t]+(.+?)(?=[ \t]+from[ \t])/i);
+    if (ditch) return add(ditch[1], ditch[0].length);
+    // No mate, more than one word: fine in an esky, a mistake elsewhere.
+    const loose = body.match(/^[ \t]*([^,]*?)(?=[ \t]*(?:,|[ \t]and[ \t]+bloody[ \t]|\.?[ \t]*$))/i);
+    if (loose && loose[1]) return add(loose[1], loose[0].length, { loose: /\s/.test(loose[1]) });
+    err(line, col, 6, "bloody what? There's nothing after it.", "Strings go like this: bloody ripper mate");
+    return text.length;
+  }
 }
 
-// Export lexer factory and keyword definitions
-module.exports = createLexer;
-module.exports.KEYWORDS = KEYWORDS;
-module.exports.getAllKeywords = getAllKeywords;
+function endCol(tokens) {
+  const t = tokens[tokens.length - 1];
+  return t ? t.col + t.len : 1;
+}
+
+module.exports = lex;
+Object.assign(module.exports, { lex, KEYWORDS, PHRASES, SOFT, RESERVED, SlangError, getAllKeywords });

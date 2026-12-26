@@ -1,0 +1,7 @@
+=== Functions Test ===
+gday
+8
+28
+6
+25
+All functions tested!

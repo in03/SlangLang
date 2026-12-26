@@ -1,0 +1,12 @@
+{
+  "name": "slanglang",
+  "description": "SlangLang for Claude Code",
+  "owner": { "name": "Caleb Trevatt" },
+  "plugins": [
+    {
+      "name": "slanglang",
+      "source": "./",
+      "description": "Write, run and fix SlangLang, the Australian-slang programming language"
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+=== Expressions Test ===
+13
+7
+30
+3.3333333333333335
+hello world
+true
+true
+true
+true
+true
+true
+HELLO WORLD
+hello
+HELLO WORLD
+All expressions tested!

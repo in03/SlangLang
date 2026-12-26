@@ -1,20 +1,47 @@
 {
   "name": "slanglang",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "SlangLang - A programming language that's had a few too many",
   "scripts": {
-    "build:playground": "bun playground/build.js",
-    "dev": "bun run build:playground && bun server.js",
-    "dev:server": "bun server.js"
+    "test": "node --test test/*.test.js",
+    "build:playground": "node playground/build.js",
+    "dev": "node playground/build.js --serve",
+    "build:vsix": "node tools/build-vsix.js",
+    "build:syntax": "node tools/generate-syntax.js"
   },
-  "dependencies": {
-    "moo": "^0.5.2",
-    "nearley": "^2.20.1"
-  },
+  "dependencies": {},
   "devDependencies": {
-    "bun": "^1.0.0"
+    "@fontsource-variable/overpass": "^5.0.0",
+    "@fontsource-variable/overpass-mono": "^5.0.0",
+    "codemirror": "^5.65.16",
+    "esbuild": "^0.27.2",
+    "fflate": "^0.8.2"
   },
-  "keywords": ["programming-language", "javascript", "transpiler", "australian"],
+  "keywords": [
+    "programming-language",
+    "javascript",
+    "transpiler",
+    "australian"
+  ],
   "author": "",
-  "license": "MIT"
+  "license": "MIT",
+  "main": "compiler.js",
+  "bin": {
+    "aussie": "bin/aussie.js"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/in03/SlangLang.git"
+  },
+  "files": [
+    "*.js",
+    "bin",
+    "editor/language.js",
+    "editor/lsp.js",
+    "editor/words.js",
+    "spec.md"
+  ]
 }

@@ -1,0 +1,8 @@
+=== Data Structures Test ===
+[ 'chips', 'cheese' ]
+[ 1, 'hello', 3.14, true ]
+[ 'chips', 5, 'beer' ]
+{ pies: 5, sauce: 'tomato' }
+chips
+{ outer: { inner: 'value' } }
+value

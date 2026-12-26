@@ -1,0 +1,66 @@
+SlangLang setup, for coding agents
+==================================
+
+SlangLang is an Australian-slang programming language that compiles to JavaScript.
+Follow these steps in order. Tell the person what you're installing before you do it.
+
+
+1. Install the language
+
+Needs Node 20 or newer (check with: node --version).
+
+    npm install -g github:in03/SlangLang
+    aussie --version
+
+If that needs admin rights, don't use sudo. Clone it instead and run it with node:
+
+    git clone https://github.com/in03/SlangLang
+    node SlangLang/bin/aussie.js file.slang
+
+
+2. Learn the language
+
+Claude Code:
+
+    claude plugin marketplace add in03/SlangLang
+    claude plugin install slanglang@slanglang
+
+The skill loads in new sessions. For this one, read the skill file below.
+
+Any other agent: save these two files side by side, in a folder called slanglang
+wherever you keep skills. If you don't have skills, just read them.
+
+    {{SITE}}/skill/SKILL.md
+    {{SITE}}/skill/reference.md
+
+The full specification, if you need it:
+
+    {{SITE}}/spec.md
+
+
+3. Set up their editor, if they want it
+
+VS Code, Cursor and similar. Download the extension, then install it:
+
+    curl -LO {{SITE}}/slanglang.vsix
+    code --install-extension slanglang.vsix
+
+Anything that supports language servers (Neovim, Helix, Sublime Text, Emacs):
+the server is "aussie --lsp", for .slang files. Ready-made settings:
+
+    https://github.com/in03/SlangLang/blob/main/editor/README.md
+
+
+4. Check it works
+
+Save this as gday.slang:
+
+    name is bloody Bruce mate
+    Crikey! "G'day", name
+
+Then:
+
+    aussie --check gday.slang
+    aussie gday.slang
+
+It should print: G'day Bruce

@@ -45,7 +45,12 @@
       "patterns": [
         {
           "name": "comment.line.slang",
-          "match": "#.*$"
+          "match": "(?i)(?<![\\w'])oi(?=\\s|$)(?!\\s+oi\\s+oi).*$"
+        },
+        {
+          "name": "comment.block.slang",
+          "begin": "(?i)\\baussie\\s+aussie\\s+aussie\\b",
+          "end": "(?i)\\boi\\s+oi\\s+oi\\b"
         }
       ]
     },
@@ -101,11 +106,11 @@
       "patterns": [
         {
           "name": "keyword.operator.slang",
-          "match": "\\b(is|then|tops|cops|equals|not|as|plus|minus|times|dividedby)\\b"
+          "match": "(?i)\\b(is|then|tops|cops|equals|not|as|plus|minus|times|dividedby|leftover)\\b"
         },
         {
           "name": "keyword.operator.slang",
-          "match": "(?<![a-zA-Z])()(?![a-zA-Z])"
+          "match": "(?i)(?<![a-zA-Z])(isn't)(?![a-zA-Z])"
         },
         {
           "name": "keyword.operator.punctuation.slang",
@@ -117,7 +122,7 @@
       "patterns": [
         {
           "name": "keyword.other.slang",
-          "match": "\\b(crikey|grab|at|chuck|lot|mates|call|bugger|suss|gimme|another|shrimp|ditch|drop|last|first|snag|sheepshear|top|up|tossin|noice|oi)\\b"
+          "match": "(?i)\\b(crikey|grab|at|chuck|lot|mates|call|bugger|suss|gimme|another|shrimp|ditch|drop|last|first|snag|sheepshear|top|up|tossin|noice|oi)\\b"
         }
       ]
     },
@@ -125,7 +130,11 @@
       "patterns": [
         {
           "name": "keyword.control.slang",
-          "match": "\\b(if|or|otherwise|make|tracks|scoffin|dealin|pass|the|from|every|in|til|fully|sick|full|got)\\b"
+          "match": "(?i)\\b(if|or|otherwise|make|tracks|scoffin|dealin|pass|the|from|every|in|til|fully|sick|full|got)\\b"
+        },
+        {
+          "name": "keyword.control.slang",
+          "match": "(?i)\\b(have\\s+a\\s+crack|she's\\s+cooked|either\\s+way|rack\\s+off|carry\\s+on|hang\\s+on)\\b"
         },
         {
           "name": "keyword.control.loop-end.slang",
@@ -137,16 +146,13 @@
       "patterns": [
         {
           "name": "keyword.function.slang",
-          "match": "\\b(prep|barbie|with|and|fair|go|serve|on|howbout)\\b"
+          "match": "(?i)\\b(prep|barbie|with|and|fair|go|serve|on|howbout|givin)\\b"
         },
         {
           "name": "entity.name.function.slang",
-          "match": "\\b(prep)\\s+(\\w+)",
+          "match": "^\\s*([\\w ]+?)(?=\\s+on\\s+the\\s+barbie)",
           "captures": {
             "1": {
-              "name": "keyword.function.slang"
-            },
-            "2": {
               "name": "entity.name.function.definition.slang"
             }
           }
@@ -157,7 +163,7 @@
       "patterns": [
         {
           "name": "storage.type.slang",
-          "match": "\\b(flamin|frothin|spewin|esky|tuckshop|empty)\\b"
+          "match": "(?i)\\b(flamin|frothin|spewin|esky|tuckshop|empty)\\b"
         }
       ]
     },

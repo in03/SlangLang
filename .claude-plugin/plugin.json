@@ -1,0 +1,9 @@
+{
+  "name": "slanglang",
+  "version": "0.4.0",
+  "description": "Write, run and fix SlangLang, the Australian-slang programming language",
+  "author": { "name": "Caleb Trevatt", "url": "https://calebtrevatt.com" },
+  "homepage": "https://slanglang.trevatt.co",
+  "repository": "https://github.com/in03/SlangLang",
+  "license": "MIT"
+}
