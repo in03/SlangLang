@@ -334,14 +334,16 @@ function resolve(ast) {
       case "Index": {
         expr(n.target, block);
         if (n.key.type !== "Key") { expr(n.key, block); break; }
-        // A variable's value if there is one by that name, otherwise the name itself.
+        // Always the word itself. If there's a variable called that too, make them say which.
         const id = n.key.id;
-        if (lookup(id.name, block)) use(id, block);
-        else {
-          const t = n.target;
-          const fromJS = t.global || (t.v && t.v.library);
-          n.key.text = fromJS ? camel(id.name) : id.name;
+        if (lookup(id.name, block)) {
+          const from = n.target.type === "Ident" ? n.target.name : "...";
+          throw new SlangError(`'${pretty(id.name)}' is a variable here too, so this could mean two things.`, id.at,
+            `For the thing called "${id.name}": grab "${id.name}" from ${from}\nFor whatever ${pretty(id.name)} is: grab ${from} at ${pretty(id.name)}`);
         }
+        const t = n.target;
+        const fromJS = t.global || (t.v && t.v.library);
+        n.key.text = fromJS ? camel(id.name) : id.name;
         break;
       }
       case "At": expr(n.target, block); expr(n.index, block); break;
@@ -444,7 +446,7 @@ function generate(ast, info, options) {
       case "Index": {
         const t = ex(n.target, POSTFIX);
         const k = n.key.type === "Key" ? n.key.text : n.key.type === "String" ? n.key.value : null;
-        if (k === null || k === undefined) return [`${t}[${ex(n.key.type === "Key" ? n.key.id : n.key)}]`, POSTFIX];
+        if (k === null) return [`${t}[${ex(n.key)}]`, POSTFIX];
         return [/^[\p{L}_$][\p{L}\p{N}_$]*$/u.test(k) ? `${t}.${k}` : `${t}[${str(k)}]`, POSTFIX];
       }
       case "At": return [`${ex(n.target, POSTFIX)}.at(${ex(n.index)})`, POSTFIX];

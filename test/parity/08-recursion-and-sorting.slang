@@ -1,4 +1,4 @@
-quicksort on the barbie with list:
+quicksort on the barbie with list
   if list then length cops 2, serve list
   pivot is list sheepshear 0
   rest is list then slice with 1
@@ -8,20 +8,20 @@ quicksort on the barbie with list:
 fair go.
 Crikey! howbout quicksort with esky: 5, 3, 9, 1, 5, 2
 memo is tuckshop.
-fib on the barbie with n:
-  if grab n from memo, serve grab n from memo
+fib on the barbie with n
+  if grab memo at n, serve grab memo at n
   if n cops 2, serve n
-  grab n from memo is howbout fib with n minus 1 plus howbout fib with n minus 2
-  serve grab n from memo
+  grab memo at n is howbout fib with n minus 1 plus howbout fib with n minus 2
+  serve grab memo at n
 fair go.
 Crikey! howbout fib with 50
 nums is esky: 5, 1, 4.
-pass the i, nums then length!
-  pass the j, nums then length minus 1!
-    if grab j from nums tops grab j plus 1 from nums,
-      t is grab j from nums
-      grab j from nums is grab j plus 1 from nums
-      grab j plus 1 from nums is t
+pass the i, nums then length
+  pass the j, nums then length minus 1
+    if grab nums at j tops grab nums at (j plus 1)
+      t is grab nums at j
+      grab nums at j is grab nums at (j plus 1)
+      grab nums at (j plus 1) is t
     make tracks.
   who's got it?
 who's got it?

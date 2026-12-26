@@ -22,20 +22,20 @@ Unsure of some syntax? Read [reference.md](reference.md), which pairs JavaScript
 ```slang
 chuck in round from maths.
 
-order on the barbie with item, menu:
-  if grab item from menu is nothin,
+order on the barbie with item, menu
+  if grab menu at item is nothin
     bugger "we don't do " plus item
   make tracks.
-  serve grab item from menu
+  serve grab menu at item
 fair go.
 
 menu is tuckshop: pie is 5, sauce is 1.
 total is 0
 
-scoffin thing from esky: "pie", "sauce", "quinoa"!
-  have a crack:
+scoffin thing from esky: "pie", "sauce", "quinoa"
+  have a crack
     total is total plus howbout order with thing, menu
-  she's cooked with err:
+  she's cooked with err
     Crikey! "Sorry mate, " plus grab message from err
 who's full?
 
@@ -46,14 +46,14 @@ Crikey! "That's $" plus howbout round with total
 
 - **No symbols.** `plus`, `minus`, `times`, `dividedby`, `leftover` (remainder), `tops` (>), `cops` (<), `equals`, `isn't`, `and`, `or`, `not`. For >= say `tops or equals`.
 - **`is` sets a value.** In a condition it compares.
-- **Blocks start differently.** `if x,` uses a comma. `scoffin`, `dealin` and `pass the` use `!`. `til x.` uses a full stop. Functions, `every` and `have a crack` use `:`.
+- **Indenting starts a block.** Don't put a colon, or anything else, on the end of the line. For one statement on the same line, use a comma: `if x tops 1, rack off.`
 - **`til` stops when its condition is true.** It's `while (!condition)`.
 - **`flamin word` is the length of the word.** `flamin ripper` is 6. For a plain number, just write it.
 - **Functions can't change outside variables** unless you say `our count is count plus 1`.
-- **Put brackets round a call when more follows it.** Commas after `with` belong to that call: `Crikey! (howbout f with 1), 2`.
+- **Put brackets round a call when more follows it.** Commas separate arguments, never `and`, and every comma after `with` belongs to that call: `Crikey! (howbout f with 1), 2`.
 - **A sum word before `howbout` ends the call before it.** `howbout f with 1 plus howbout f with 2` adds two calls. To pass a sum: `howbout f with (1 plus howbout f with 2)`.
 - **Arguments can't be bare comparisons.** Use brackets: `howbout f with (x tops 1)`.
-- **`grab pies from menu` uses the variable `pies` if one exists.** Quote the key to be sure: `grab "pies" from menu`.
+- **`grab` has two forms.** `grab pies from menu` is `menu.pies`. `grab menu at k` is `menu[k]`. Sums need brackets: `grab nums at (i plus 1)`.
 - **`then` is for methods, `grab` is for properties.** `name then to upper case`, `grab status from reply`. `then length` is fine too.
 - **Long chains go over several lines** by starting each one with `then`.
 - **Small functions use `givin`**, with parameters joined by `and`: `a and b givin a plus b`. For more than one expression, make a named function.

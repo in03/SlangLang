@@ -34,27 +34,31 @@ prints("bloody strings", 'Crikey! bloody Bruce mate, bloody You\'re an adult mat
 prints("bloody list items", "x is esky: bloody meat pie, bloody beer, bloody chips mate.\nCrikey! x", '["meat pie", "beer", "chips"]');
 prints("and in an esky", "x is esky: 1, 2 and 3.\nCrikey! x", "[1, 2, 3]");
 prints("multi-word names", "the tasty tucker is 5\nCrikey! the tasty tucker, the_tasty_tucker", "5 5");
-prints("'the' is optional", "pass the parcel, 2!\n  Crikey! the parcel\nwho's got it?", "0\n1");
+prints("'the' is optional", "pass the parcel, 2\n  Crikey! the parcel\nwho's got it?", "0\n1");
 prints("names starting with keywords", "yeahbuddy is 1\nislands is 2\nclass is 3\nCrikey! yeahbuddy, islands, class", "1 2 3");
-prints("any case", "CRIKEY! 1\nIF 5 TOPS 3,\n  crikey! 2\nMAKE TRACKS.", "1\n2");
-prints("comments anywhere", "x is 1 oi set it\naussie aussie aussie\nx is 2\noi oi oi\nif x is 1,\noi not indented\n\n  Crikey! x", "1");
-prints("blank lines in blocks", "f on the barbie:\n  x is 1\n\n  serve x\n\nCrikey! howbout f", "1");
-prints("legacy functions", "prep greet barbie with a and b\n  serve a plus b\nCrikey! howbout greet with 1 and 2", "3");
-prints("parameters on their own lines", "sum on the barbie with\n  first value\n  second value\n:\n  serve first value plus second value\nCrikey! howbout sum with 1, 2", "3");
+prints("any case", "CRIKEY! 1\nIF 5 TOPS 3\n  crikey! 2\nMAKE TRACKS.", "1\n2");
+prints("comments anywhere", "x is 1 oi set it\naussie aussie aussie\nx is 2\noi oi oi\nif x is 1\noi not indented\n\n  Crikey! x", "1");
+prints("blank lines in blocks", "f on the barbie\n  x is 1\n\n  serve x\n\nCrikey! howbout f", "1");
+prints("legacy functions", "prep greet barbie with a and b\n  serve a plus b\nCrikey! howbout greet with 1, 2", "3");
 prints("tossin", "a is esky.\ntossin a: 1, 2.\nm is tuckshop.\ntossin m:\n  food as bloody chips,\n  cost as 5\nnoice.\nCrikey! a, m", '[1, 2] { food: "chips", cost: 5 }');
 prints("ditch", "a is esky: 1, 2.\nditch 9 from a.\nditch 1 from a.\nCrikey! a", "[2]");
-prints("til empty", "a is esky: 1, 2.\ntil a is empty.\n  Crikey! drop the first snag from a\nfully sick.", "1\n2");
+prints("til empty", "a is esky: 1, 2.\ntil a is empty\n  Crikey! drop the first snag from a\nfully sick.", "1\n2");
 prints("is nothin covers undefined", "m is tuckshop.\nCrikey! grab x from m is nothin", "true");
-prints("grab uses a variable if there is one", 'm is tuckshop: pies is 5.\nk is "pies"\nCrikey! grab k from m, grab pies from m, grab m at pies', "5 5 5");
+prints("grab from and grab at", 'm is tuckshop: pies is 5.\nk is "pies"\nx is esky: 7, 8.\ni is 0\nCrikey! grab pies from m, grab "pies" from m, grab m at k, grab 0 from x, grab x at i, grab x at (i plus 1)', "5 5 5 7 7 8");
+prints("grabs inside grabs", 'rows is esky: (esky: 1, 2), (esky: 3, 4).\ny is 1\nCrikey! grab grab rows at y at 0, grab 1 from grab rows at y\ngrab grab rows at y at 0 is 9\nCrikey! rows', "3 4\n[[1, 2], [9, 4]]");
+prints("slices", "x is esky: 1, 2, 3, 4.\na is 1\nthe end is 3\nCrikey! sheepshear x from a to the end, sheepshear x from 0 to 1 plus 1", "[2, 3] [1, 2]");
+prints("names with 'to' in them", "add to cart on the barbie with x\n  serve x\nCrikey! howbout add to cart with 5", "5");
+prints("one-line blocks", "scoffin a from esky: 1, 2, Crikey! a\npass the i, 1, Crikey! i\nif 5 tops 3, Crikey! 9", "1\n2\n0\n9");
+prints("brackets sort out and", 'x is "gday"\nCrikey! (x then starts with with "g") and 5 tops 3', "true");
 prints("setting a key on one line", "m is tuckshop: a is 1.\nif yeah, grab a from m is 2\nCrikey! m", "{ a: 2 }");
-prints("fresh with a call in its arguments", "one on the barbie:\n  serve 1\nCrikey! fresh Array with 5, howbout one", "[5, 1]");
+prints("fresh with a call in its arguments", "one on the barbie\n  serve 1\nCrikey! fresh Array with 5, howbout one", "[5, 1]");
 prints("shorthand keys in a list of tuckshops", "a is 1\nb is 2\nx is esky: tuckshop: a, b, c is 3, tuckshop: a.\nCrikey! x", "[{ a: 1, b: 2, c: 3 }, { a: 1 }]");
-prints("two calls added together", "f on the barbie with n:\n  serve n\nCrikey! howbout f with 1 plus howbout f with 2", "3");
-prints("a call inside a call", "add on the barbie with a, b:\n  serve a plus b\nCrikey! howbout add with howbout add with 1, 2, howbout add with 3, 4", "10");
-prints("functions keep their own variables", "result is 1\nf on the barbie:\n  result is 2\n  serve result\nCrikey! howbout f, result", "2 1");
+prints("two calls added together", "f on the barbie with n\n  serve n\nCrikey! howbout f with 1 plus howbout f with 2", "3");
+prints("a call inside a call", "add on the barbie with a, b\n  serve a plus b\nCrikey! howbout add with howbout add with 1, 2, howbout add with 3, 4", "10");
+prints("functions keep their own variables", "result is 1\nf on the barbie\n  result is 2\n  serve result\nCrikey! howbout f, result", "2 1");
 prints("print something with await in it", 'Crikey! "await"', "await");
 prints("curly quotes", "Crikey! “gday”", "gday");
-prints("windows files", "\uFEFFif 5 tops 3,\r\n  Crikey! 1\r\n", "1");
+prints("windows files", "\uFEFFif 5 tops 3\r\n  Crikey! 1\r\n", "1");
 
 test("gimme", async () => {
   assert.equal(await output('gimme the name.\nCrikey! "gday " plus the name', { gimme: async (q) => (q === "the name" ? "Shaz" : "?") }), "gday Shaz");
@@ -64,18 +68,18 @@ test("gimme", async () => {
 const mistakes = {
   "a typo": ["total is 5\nCrikey! totl", 2, /Never heard of 'totl'[^]*Did you mean 'total'/],
   "used too early": ["Crikey! x\nx is 5", 1, /before it's been set[^]*line 2/],
-  "symbols": ["x is 5\nif x > 3,\n  Crikey! x", 2, /doesn't use '>'[^]*tops/],
+  "symbols": ["x is 5\nif x > 3\n  Crikey! x", 2, /doesn't use '>'[^]*tops/],
   "missing mate": ["Crikey! bloody hey there", 1, /Every bloody needs a mate/],
   "unfinished string": ['x is "abc', 1, /never ends/],
   "unfinished block comment": ["x is 1\naussie aussie aussie\nhey", 2, /oi oi oi/],
   "unclosed bracket": ["x is (1 plus 2", 1, /Expected '\)'/],
-  "empty function": ["f on the barbie:\nCrikey! 1", 1, /nothing inside this function/],
-  "wrong closer": ["if 5 tops 3,\n  Crikey! 1\nfair go.", 3, /make tracks/],
+  "empty function": ["f on the barbie\nCrikey! 1", 1, /nothing inside this function/],
+  "wrong closer": ["if 5 tops 3\n  Crikey! 1\nfair go.", 3, /make tracks/],
   "spare closer": ["Crikey! 1\nmake tracks.", 2, /no if to finish off/],
   "stray indent": ["x is 1\n  y is 2", 2, /indented/],
-  "wonky dedent": ["if 1,\n    x is 1\n  y is 2", 3, /indentation doesn't match/],
+  "wonky dedent": ["if 1\n    x is 1\n  y is 2", 3, /indentation doesn't match/],
   "keyword as a name": ["in is 5", 1, /already a SlangLang word/],
-  "changing an outside variable": ["n is 0\nf on the barbie:\n  n is n plus 1", 3, /our n is/],
+  "changing an outside variable": ["n is 0\nf on the barbie\n  n is n plus 1", 3, /our n is/],
   "forgot howbout": ['greet with "x"', 1, /howbout greet/],
   "JavaScript habits": ["return 5", 1, /serve/],
   "serve outside a function": ["serve 5", 1, /inside a function/],
@@ -84,14 +88,21 @@ const mistakes = {
   "calling a number": ["x is 5\n\nx", 3, /isn't a function/],
   "digging in nothin": ["x is nothin\nCrikey! grab a from x", 2, /out of nothin/],
   "no such method": ["x is 5\nCrikey! x then foo", 2, /no 'foo' to call/],
-  "scoffin a number": ["scoffin a from 5!\n  Crikey! a", 1, /isn't a list/],
-  "counting to a list": ["x is esky: 1.\nevery a in x:\n  Crikey! a", 2, /needs a number/],
-  "endless recursion": ["f on the barbie:\n  serve howbout f\nf", 2, /keeps calling itself/],
+  "scoffin a number": ["scoffin a from 5\n  Crikey! a", 1, /isn't a list/],
+  "counting to a list": ["x is esky: 1.\nevery a in x\n  Crikey! a", 2, /needs a number/],
+  "endless recursion": ["f on the barbie\n  serve howbout f\nf", 2, /keeps calling itself/],
   "bugger": ['x is 1\nbugger "no pies"', 2, /^no pies$/],
   "suss": ["x is 5\nsuss if x tops 3.", 2, /That's suss: x tops 3/],
-  "chuck in inside a block": ["if 1,\n  chuck in fs.", 2, /top level/],
+  "chuck in inside a block": ["if 1\n  chuck in fs.", 2, /top level/],
+  "colon on a block": ["if 5 tops 3:\n  Crikey! 1", 1, /No ':' needed here[^]*indent/],
+  "bang on a loop": ["scoffin a from esky: 1!\n  Crikey! a", 1, /No '!' needed here/],
+  "and after an argument": ["Crikey! howbout parseInt with 1 and 2", 1, /another argument, use a comma/],
+  "and after a method's argument": ['x is "a"\nif x then includes with "a" and x is "a"\n  Crikey! 1', 2, /brackets round the call/],
+  "grab with a variable of the same name": ["pies is 1\nm is tuckshop: pies is 5.\nCrikey! grab pies from m", 3, /grab "pies" from m\nFor whatever pies is: grab m at pies/],
+  "a sum before from": ["x is esky: 1, 2.\ni is 0\nCrikey! grab i plus 1 from x", 3, /use `at`/],
+  "slicing with in": ["x is esky: 1.\nCrikey! sheepshear x from 0 in 1", 2, /from 1 to 3/],
   "doing nothing": ["m is tuckshop.\ngrab a from m", 2, /does nothing with it/],
-  "a sum before a howbout": ["f on the barbie with a, b:\n  serve a\nCrikey! 1\nx is howbout f with 1 plus howbout f with 2, 3, 4\ny is howbout f with 1 plus howbout parseInt, 2\n", 5, /needs brackets/],
+  "a sum before a howbout": ["f on the barbie with a, b\n  serve a\nCrikey! 1\nx is howbout f with 1 plus howbout f with 2, 3, 4\ny is howbout f with 1 plus howbout parseInt, 2\n", 5, /needs brackets/],
   "dashes in library names": ["chuck in date-fns.", 1, /need quotes/],
 };
 for (const [name, [source, line, pattern]] of Object.entries(mistakes)) {

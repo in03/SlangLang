@@ -9,7 +9,7 @@ shifts is grab shifts from bruce
 shifts top up with 6
 grab owner from pub is tuckshop: name is "Davo"
 Crikey! shifts, grab name from grab owner from pub
-scoffin s and i from grab staff from pub!
+scoffin s and i from grab staff from pub
   Crikey! i, grab name from s, grab length from grab "shifts" from s
 who's full?
 copy is JSON then parse with (JSON then stringify with pub)

@@ -83,6 +83,11 @@ JavaScript: `m.pie, x[0]`
 Crikey! grab pie from m, grab 0 from x
 ```
 
+JavaScript: `m[key], x[i + 1]`
+```slang
+Crikey! grab m at key, grab x at (i plus 1)
+```
+
 JavaScript: `m.pie = 6`
 ```slang
 grab pie from m is 6
@@ -100,7 +105,7 @@ Crikey! drop the last snag from x, drop the first snag from x
 
 JavaScript: `x.at(-1), x.slice(1, 3)`
 ```slang
-Crikey! x sheepshear -1, sheepshear x from 1 in 3
+Crikey! x sheepshear -1, sheepshear x from 1 to 3
 ```
 
 JavaScript: `x.length === 0`
@@ -112,11 +117,11 @@ Crikey! x is empty
 
 JavaScript: `try {} catch (err) {} finally {}`
 ```slang
-have a crack:
+have a crack
   Crikey! 1
-she's cooked with err:
+she's cooked with err
   Crikey! err
-either way:
+either way
   Crikey! 2
 ```
 
@@ -134,46 +139,46 @@ suss if a is nothin.
 
 JavaScript: `if (a) {} else if (b) {} else {}`
 ```slang
-if a,
+if a
   Crikey! 1
-or if b,
+or if b
   Crikey! 2
-otherwise,
+otherwise
   Crikey! 3
 make tracks.
 ```
 
 JavaScript: `for (const s of x) {}`
 ```slang
-scoffin s from x!
+scoffin s from x
   Crikey! s
 who's full?
 ```
 
 JavaScript: `for (const [k, v] of Object.entries(m)) {}`
 ```slang
-dealin k and v from m!
+dealin k and v from m
   Crikey! k, v
 who's full?
 ```
 
 JavaScript: `for (let i = 0; i < 5; i++) {}`
 ```slang
-pass the i, 5!
+pass the i, 5
   Crikey! i
 who's got it?
 ```
 
 JavaScript: `while (!(a > 5)) {}`
 ```slang
-til a tops 5.
+til a tops 5
   a is a plus 1
 fully sick.
 ```
 
 JavaScript: `break, continue`
 ```slang
-pass the i, 5!
+pass the i, 5
   if i is 1, carry on.
   if i is 3, rack off.
 who's got it?
@@ -183,7 +188,7 @@ who's got it?
 
 JavaScript: `function add(a, b = 1) { return a + b }`
 ```slang
-add on the barbie with a, b is 1:
+add on the barbie with a, b is 1
   serve a plus b
 fair go.
 ```
@@ -210,7 +215,7 @@ name then to upper case
 
 JavaScript: `count++ from inside a function`
 ```slang
-bump on the barbie:
+bump on the barbie
   our count is count plus 1
 fair go.
 ```

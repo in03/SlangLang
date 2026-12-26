@@ -314,8 +314,8 @@ function generateLanguageConfig() {
     ],
     "surroundingPairs": [["\"", "\""], ["(", ")"], ["[", "]"], ["{", "}"]],
     "indentationRules": {
-      "increaseIndentPattern": "^.*(barbie|!|:|^\\s*(if|or if|til|otherwise)\\b.*[,.])\\s*$",
-      "decreaseIndentPattern": "^\\s*(who's full\\?|who's got it\\?|fully sick\\.|make tracks\\.|otherwise,).*$"
+      "increaseIndentPattern": "^\\s*(((scoffin|dealin|pass the|every|til|have a crack|she's cooked|either way)\\b.*|.* on the barbie\\b.*|(if|or if|otherwise)\\b[^,]*)|.*(esky|tuckshop):\\s*)$",
+      "decreaseIndentPattern": "^\\s*(who's full\\?|who's got it\\?|fully sick\\.|make tracks\\.|fair go\\.|otherwise|or if\\b|she's cooked|either way).*$"
     },
     "wordPattern": "[a-zA-Z_][a-zA-Z0-9_]*"
   }, null, 2);

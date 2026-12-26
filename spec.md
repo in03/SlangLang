@@ -11,9 +11,9 @@ SlangLang is an indentation-based language made of Australian slang. It compiles
 ### Lines and blocks
 
 - One statement per line. A full stop at the end is optional, and lets you fit several on a line.
-- Indentation makes blocks. Two spaces is the custom.
+- Indentation makes blocks. Indent the next line and you've started one, with no colon or bracket needed. Two spaces is the custom.
 - Every block has a closing line, like `fair go.` or `make tracks.` They're optional, but have to match the block if they're there.
-- A block with one statement can go on the same line: `if beers tops 5, Crikey! "steady on"`
+- A block with one statement can go on the same line, after a comma: `if beers tops 5, Crikey! "steady on"`
 - A line starting with `then` carries on from the line above.
 - Keywords can be in any case. Names can't.
 
@@ -33,7 +33,7 @@ oi oi oi
 
 Names can have several words. In JavaScript they're joined with underscores, so `the tasty tucker` and `the_tasty_tucker` are the same thing.
 
-`the` is optional when you use a name: after `pass the parcel, 5!`, both `parcel` and `the parcel` work.
+`the` is optional when you use a name: after `pass the parcel, 5`, both `parcel` and `the parcel` work.
 
 These words can't be in names, because they join things together: `is`, `isn't`, `then`, `with`, `and`, `or`, `not`, `from`, `in`, `at`, `as`, `on`, `if`, `plus`, `minus`, `times`, `dividedby`, `leftover`, `tops`, `cops`, `equals`, `givin`. Most other keywords can't either. A few are fine: `the`, `last`, `first`, `full`, `got`, `lot`, `snag`, `shrimp`, `top`, `up`, `go`, `fair`, `make`, `call`, `pass`, `drop`.
 
@@ -67,7 +67,7 @@ beers is beers plus 1
 
 ```slang
 tally is 0
-sink one on the barbie:
+sink one on the barbie
   our tally is tally plus 1
 fair go.
 ```
@@ -104,12 +104,13 @@ howbout greet
 greet
 ```
 
-A line with just a name calls it. Arguments are separated by commas or `and`.
+A line with just a name calls it. Arguments are separated by commas. A colon only ever comes before the contents of an esky, a tuckshop or a `tossin`.
 
 Arguments can be sums, but not comparisons, so `howbout f with x equals 5` compares the result with 5. When something follows a call, these rules decide where it ends:
 
 - A sum word followed by `howbout` ends it: `howbout f with 1 plus howbout f with 2` adds two calls together.
 - A comma doesn't end it. Use brackets: `Crikey! (howbout f with 1), 2`
+- `and` straight after an argument is an error, because it could be another argument or another condition. Use a comma for one, or brackets for the other: `if (howbout f with 1) and open`
 
 ### Methods
 
@@ -195,11 +196,14 @@ sangas is esky: 1, 2, 3.
 k is "pies"
 Crikey! grab pies from menu
 Crikey! grab 0 from sangas
-Crikey! grab k from menu
+Crikey! grab menu at k
 grab pies from menu is 6
 ```
 
-`grab pies from menu` uses the variable `pies` if there is one, and the word "pies" if there isn't. Quote it to always mean the word: `grab "pies" from menu`. `grab menu at pies` is the same thing the other way round.
+- **`from` takes the name itself, or a number.** `grab pies from menu` is `menu.pies`.
+- **`at` takes a value.** `grab menu at k` is `menu[k]`. Put sums in brackets: `grab sangas at (i plus 1)`.
+
+If there's also a variable called `pies`, `grab pies from menu` is an error, because it could mean either. Quote it to mean the name: `grab "pies" from menu`.
 
 ### Changing lists
 
@@ -210,7 +214,7 @@ grab pies from menu is 6
 | `drop the last snag from sangas` | Takes the last one off and hands it over |
 | `drop the first snag from sangas` | Same, from the front |
 | `sangas sheepshear 0` | One item. Negative numbers count from the end |
-| `sheepshear sangas from 1 in 3` | A slice from 1 up to, but not including, 3 |
+| `sheepshear sangas from 1 to 3` | A slice from 1 up to, but not including, 3 |
 | `tossin sangas: 6, 7.` | Adds to a list |
 | `tossin menu: pies as 5.` | Adds to a dictionary |
 | `another shrimp in sangas – 8.` | The old way to add one |
@@ -219,11 +223,11 @@ grab pies from menu is 6
 
 ```slang
 score is 70
-if score tops 90,
+if score tops 90
   Crikey! "Ripper!"
-or if score tops 50 and score cops 90,
+or if score tops 50 and score cops 90
   Crikey! "Not bad"
-otherwise,
+otherwise
   Crikey! "Yeah, nah"
 make tracks.
 ```
@@ -234,31 +238,31 @@ make tracks.
 sangas is esky: 1, 2.
 menu is tuckshop: pies is 5.
 
-scoffin snag from sangas!
+scoffin snag from sangas
   Crikey! snag
 who's full?
 
-scoffin snag and i from sangas!
+scoffin snag and i from sangas
   Crikey! i, snag
 who's full?
 
-dealin from menu!
+dealin from menu
   Crikey! item, price
 who's full?
 
-dealin name and cost from menu!
+dealin name and cost from menu
   Crikey! name, cost
 who's full?
 
-pass the parcel, 5!
+pass the parcel, 5
   Crikey! parcel
 who's got it?
 
-every beer in flamin three:
+every beer in flamin three
   Crikey! beer
 
 count is 0
-til count equals 3.
+til count equals 3
   count is count plus 1
 fully sick.
 ```
@@ -270,19 +274,12 @@ fully sick.
 ## 9. Functions
 
 ```slang
-greet on the barbie:
+greet on the barbie
   Crikey! "gday"
 fair go.
 
-add on the barbie with a, b is 1:
+add on the barbie with a, b is 1
   serve a plus b
-fair go.
-
-total on the barbie with
-  first value
-  second value
-:
-  serve first value plus second value
 fair go.
 ```
 
@@ -295,7 +292,7 @@ fair go.
 `hang on` waits for a promise. A function that uses it is async, so hang on for that too.
 
 ```slang
-fetch it on the barbie with url:
+fetch it on the barbie with url
   reply is hang on howbout fetch with url
   serve hang on reply then text
 fair go.
@@ -305,18 +302,18 @@ fair go.
 
 ```slang
 stock is nothin
-have a crack:
+have a crack
   suss if stock is nothin.
   bugger "no pies left"
-she's cooked with err:
+she's cooked with err
   Crikey! grab message from err
-either way:
+either way
   Crikey! "Next!"
 ```
 
 - `bugger` throws an error. Give it a caught error to throw it again.
-- `suss if` throws if the condition is **true**. End it with `:` and a block to do something else instead.
-- `have a crack:` needs `she's cooked:`, `either way:` or both.
+- `suss if` throws if the condition is **true**. Indent a block under it to do something else instead.
+- `have a crack` needs `she's cooked`, `either way` or both.
 
 ## 11. Imports
 

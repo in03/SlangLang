@@ -32,12 +32,12 @@ const SYMBOL_HELP = {
 // Foreign words that show up at the start of a line.
 const FOREIGN = {
   let: "Just say `name is value`.", const: "Just say `name is value`.", var: "Just say `name is value`.",
-  function: "Functions go on the barbie: greet on the barbie with name:", def: "Functions go on the barbie: greet on the barbie with name:",
+  function: "Functions go on the barbie: greet on the barbie with name", def: "Functions go on the barbie: greet on the barbie with name",
   return: "Use `serve`: serve total", print: 'Use Crikey! "gday"', console: 'Use Crikey! "gday"',
-  for: "Use `scoffin snag from goodies!` for lists, or `pass the parcel, 5!` to count.",
-  while: "Use `til`, which stops when the condition is true: til count tops 5.",
-  else: "Use `otherwise,` or `or if`.", elif: "Use `or if`.", import: "Use `chuck in`: chuck in sqrt from maths.",
-  try: "Use `have a crack:`", catch: "Use `she's cooked with err:`", throw: "Use `bugger`: bugger \"no pies left\"",
+  for: "Use `scoffin snag from goodies` for lists, or `pass the parcel, 5` to count.",
+  while: "Use `til`, which stops when the condition is true: til count tops 5",
+  else: "Use `otherwise` or `or if`.", elif: "Use `or if`.", import: "Use `chuck in`: chuck in sqrt from maths.",
+  try: "Use `have a crack`", catch: "Use `she's cooked with err`", throw: "Use `bugger`: bugger \"no pies left\"",
   break: "Use `rack off.`", continue: "Use `carry on.`", await: "Use `hang on`.", new: "Use `fresh`: fresh Date",
 };
 
@@ -52,6 +52,7 @@ function parse(source) {
   const toks = lex(source);
   let p = 0;
   let statementStart = 0;
+  let slicing = 0; // between `from` and `to`, where `to` isn't part of a name
   let owedDedents = 0; // from a list that ran over several lines
 
   // ---------------------------------------------------------------- basics
@@ -92,7 +93,7 @@ function parse(source) {
   // ---------------------------------------------------------------- names
   const nameWord = (n = 0) => isType("WORD", n) && !RESERVED.has(lc(peek(n)));
   const phraseAhead = (n) =>
-    (isWord("top", n) && isWord("up", n + 1)) || (isWord("divided", n) && isWord("by", n + 1));
+    (slicing && isWord("to", n)) || (isWord("top", n) && isWord("up", n + 1)) || (isWord("divided", n) && isWord("by", n + 1));
 
   /** One or more words: "the tasty tucker" -> the_tasty_tucker */
   function name(what, hint) {
@@ -166,11 +167,17 @@ function parse(source) {
     unexpected("the end of the line", t.type === "SYM" ? "" : "One statement per line, or put a full stop between them.");
   }
 
+  // Indenting the next line is all it takes to start a block. A comma means the
+  // block is one statement on the same line: if snags tops 5, Crikey! "heaps"
   function block(after) {
     if (!isType("NL")) {
+      const mark = peek();
+      if (mark.type === "PUNC" && [":", "!", ",", ".", "?"].includes(mark.value) && lineEnd(1)) {
+        fail(`No '${mark.value}' needed here.`, "Just indent the next line.");
+      }
       if (lineEnd()) emptyBlock(after);
-      const one = statement(); // all on one line: if snags tops 5, Crikey! "heaps"
-      return [one];
+      if (!eatPunc(",")) unexpected("the end of the line", "Put what's inside on the next line and indent it, or carry on after a comma.");
+      return [statement()];
     }
     next();
     if (!isType("INDENT")) emptyBlock(after);
@@ -234,8 +241,8 @@ function parse(source) {
       if (c) fail(`Found '${c.text}' but there's no ${c.for === "loop" ? "loop" : c.for} to finish off.`, "Check that it lines up with the block it belongs to.");
       if (words("fair", "go")) fail("'fair go' closes a function these days.", "To hand a value back, use `serve`.");
       if (words("have", "a", "crack")) return tryStatement();
-      if (words("she's", "cooked") || (words("either", "way") && (isPunc(":", 2) || isPunc(",", 2)))) {
-        fail(`'${t.value} ${peek(1).value}' has to come after a \`have a crack:\` block.`);
+      if (words("she's", "cooked") || (words("either", "way") && (lineEnd(2) || isPunc(":", 2) || isPunc(",", 2)))) {
+        fail(`'${t.value} ${peek(1).value}' has to come after a \`have a crack\` block.`);
       }
       if (words("rack", "off") && (isPunc(".", 2) || lineEnd(2))) { next(); next(); endStatement(); return { type: "Break" }; }
       if (words("carry", "on")) { next(); next(); endStatement(); return { type: "Continue" }; }
@@ -276,7 +283,7 @@ function parse(source) {
       endStatement();
       return { type: "Expr", expr: { type: "Call", callee: target, args: [], at: target.at } };
     }
-    if (isPunc(":")) unexpected("`on the barbie` before the ':'", `To make a function: ${target.name} on the barbie:`);
+    if (isPunc(":")) unexpected("`on the barbie` before the ':'", `To make a function: ${target.name} on the barbie`);
     if (isWord("then")) { p = start; return expressionStatement(); }
     if (isWord("with")) {
       fail("Looks like you're calling a function.", `Start with howbout: howbout ${target.name} with ...`);
@@ -315,24 +322,24 @@ function parse(source) {
 
   function functionStatement(first, id) {
     next();
-    needWord("the", `Like this: ${id.name} on the barbie:`);
-    needWord("barbie", `Like this: ${id.name} on the barbie:`);
+    needWord("the", `Like this: ${id.name} on the barbie`);
+    needWord("barbie", `Like this: ${id.name} on the barbie`);
     const params = eatWord("with") ? parameters() : [];
-    needPunc(":", "':' to start the function", `Like this: ${id.name} on the barbie:`);
     const body = block({ what: "function", tok: first });
     closer("function", "a function");
     return { type: "Function", id, params, body, at: at(first) };
   }
   function legacyFunction(first) {
     next();
-    const id = name("the function's name", "Like this: greet on the barbie:");
-    needWord("barbie", `Like this: ${id.name} on the barbie:`);
+    const id = name("the function's name", "Like this: greet on the barbie");
+    needWord("barbie", `Like this: ${id.name} on the barbie`);
     const params = eatWord("with") ? parameters() : [];
-    eatPunc(":");
     const body = block({ what: "function", tok: first });
     closer("function", "a function");
     return { type: "Function", id, params, body, at: at(first) };
   }
+  // After a comma: is it another name, or the start of a statement?
+  const statementAhead = (n) => STARTERS.has(lc(peek(n)));
   function parameters() {
     const params = [];
     const one = () => {
@@ -340,15 +347,8 @@ function parse(source) {
       if (eatWord("is")) param.fallback = expr({ noAnd: true });
       params.push(param);
     };
-    const wrapped = isType("NL") && isType("INDENT", 1);
-    if (wrapped) { next(); next(); }
     one();
-    while (eatPunc(",") || eatWord("and") || (wrapped && isType("NL"))) {
-      if (wrapped && isType("NL")) next();
-      if (wrapped && isType("DEDENT")) break;
-      one();
-    }
-    if (wrapped) { if (isType("NL")) next(); if (isType("DEDENT")) next(); }
+    while ((isPunc(",") && nameWord(1) && !statementAhead(1)) || isWord("and")) { next(); one(); }
     return params;
   }
 
@@ -389,9 +389,8 @@ function parse(source) {
   function passLoop(first) {
     next(); next();
     const item = name("the counter's name");
-    needPunc(",", "','", `Like this: pass the ${item.name}, 5!`);
+    needPunc(",", "','", `Like this: pass the ${item.name}, 5`);
     const count = expr({});
-    needPunc("!", "'!' to start the loop", `Like this: pass the ${item.name}, 5!`);
     const body = block({ what: "loop", tok: first });
     closer("loop", "a loop");
     return { type: "ForRange", item, count, body, at: at(first) };
@@ -399,21 +398,18 @@ function parse(source) {
 
   function tryStatement() {
     const first = next(); next(); next();
-    needPunc(":", "':'", "Like this: have a crack:");
     const node = { type: "Try", body: block({ what: "`have a crack`", tok: first }), at: at(first) };
     if (words("she's", "cooked")) {
       const t = next(); next();
       if (eatWord("with")) node.error = name("a name for the error");
-      needPunc(":", "':'", "Like this: she's cooked with err:");
       node.handler = block({ what: "`she's cooked`", tok: t });
     }
     if (words("either", "way")) {
       const t = next(); next();
-      eatPunc(":") || needPunc(",", "':'", "Like this: either way:");
       node.finalizer = block({ what: "`either way`", tok: t });
     }
     if (!node.handler && !node.finalizer) {
-      fail("This `have a crack:` has no backup plan.", "Follow it with `she's cooked with err:` and say what to do when it breaks.", first);
+      fail("This `have a crack` has no backup plan.", "Follow it with `she's cooked with err` and say what to do when it breaks.", first);
     }
     return node;
   }
@@ -448,7 +444,7 @@ function parse(source) {
       next();
       needWord("if", "Like this: suss if count is nothin.");
       const condition = expr({});
-      if (eatPunc(":")) {
+      if (isPunc(":") || (isType("NL") && isType("INDENT", 1))) {
         const body = block({ what: "`suss if`", tok: t });
         return { type: "If", condition, body, elifs: [], otherwise: null };
       }
@@ -475,9 +471,8 @@ function parse(source) {
       next();
       const item = name("a name for each item");
       const index = eatWord("and") ? name("a name for the position") : null;
-      needWord("from", `Like this: scoffin ${item.name} from goodies!`);
+      needWord("from", `Like this: scoffin ${item.name} from goodies`);
       const target = expr({});
-      needPunc("!", "'!' to start the loop", `Like this: scoffin ${item.name} from goodies!`);
       const body = block({ what: "loop", tok: t });
       closer("loop", "a loop");
       return { type: "ForEach", item, index, target, body };
@@ -485,10 +480,9 @@ function parse(source) {
     dealin(t) {
       next();
       let key = { type: "Ident", name: "item", at: at(t) }, value = { type: "Ident", name: "price", at: at(t) };
-      if (!isWord("from")) { key = name("a name for each key"); needWord("and", "Like this: dealin name and cost from menu!"); value = name("a name for each value"); }
-      needWord("from", "Like this: dealin from menu!");
+      if (!isWord("from")) { key = name("a name for each key"); needWord("and", "Like this: dealin name and cost from menu"); value = name("a name for each value"); }
+      needWord("from", "Like this: dealin from menu");
       const target = expr({});
-      needPunc("!", "'!' to start the loop", "Like this: dealin from menu!");
       const body = block({ what: "loop", tok: t });
       closer("loop", "a loop");
       return { type: "ForEachDict", key, value, target, body };
@@ -496,9 +490,8 @@ function parse(source) {
     every(t) {
       next();
       const item = name("the counter's name");
-      needWord("in", `Like this: every ${item.name} in 5:`);
+      needWord("in", `Like this: every ${item.name} in 5`);
       const count = expr({});
-      needPunc(":", "':' to start the loop", `Like this: every ${item.name} in 5:`);
       const body = block({ what: "loop", tok: t });
       closer("loop", "a loop");
       return { type: "ForRange", item, count, body };
@@ -506,7 +499,6 @@ function parse(source) {
     til(t) {
       next();
       const condition = expr({});
-      eatPunc(".") || eatPunc(":") || eatPunc(",") || unexpected("'.' to start the loop", "Like this: til count equals 5.");
       const body = block({ what: "loop", tok: t });
       closer("til", "a til loop");
       return { type: "Until", condition, body };
@@ -515,7 +507,6 @@ function parse(source) {
       next();
       const branch = (tok) => {
         const condition = expr({});
-        eatPunc(",") || eatPunc(":") || unexpected("',' after the condition", "Like this: if snags tops 5,");
         return { condition, body: block({ what: "`if`", tok }) };
       };
       const { condition, body } = branch(t);
@@ -524,7 +515,6 @@ function parse(source) {
       while (words("or", "if")) { const o = next(); next(); elifs.push(branch(o)); }
       if (isWord("otherwise")) {
         const o = next();
-        eatPunc(",") || eatPunc(":") || unexpected("',' after otherwise", "Like this: otherwise,");
         otherwise = block({ what: "`otherwise`", tok: o });
         if (words("or", "if")) fail("'or if' has to come before 'otherwise'.", "Swap them around.");
       }
@@ -599,6 +589,7 @@ function parse(source) {
       else if (isPunc(",")) {
         if (o.within === "list" && item === dictEntry && !entryAhead(1, true)) break; // esky: tuckshop: a is 1, tuckshop: a is 2
         if (o.within === "dict" && item === listItem && entryAhead(1)) break;   // tuckshop: a is esky: 1, 2, b is 3
+        if (statementAhead(1)) break; // scoffin a from esky: 1, 2, Crikey! a
         if (isType("NL", 1)) {
           if (o.inBlock) break; // the comma belongs to the list around this one
           next(); next();
@@ -743,21 +734,26 @@ function parse(source) {
       next();
       const method = methodName();
       let args = [];
-      if (eatWord("with")) args = callArgs({ noThen: true, inBlock: o.inBlock, lambda: o.lambda, noAnd: o.noAnd }, false);
+      if (eatWord("with")) args = callArgs({ noThen: true, inBlock: o.inBlock, lambda: o.lambda });
       left = { type: "Method", target: left, method, args, at: joined(left, method) };
     }
     return left;
   }
 
   const STARTERS = new Set(["crikey", "serve", "bugger", "gimme", "chuck", "ditch", "suss", "scoffin", "til", "rack", "carry"]);
-  function callArgs(o, isCall) {
+  // Commas separate arguments. `and` could mean another argument or another
+  // condition, so it has to be spelled out.
+  function callArgs(o) {
     const args = [];
     for (;;) {
       args.push(lambda(o) || add(o));
-      if (o.inCall === "nested" && (isPunc(",") || isWord("and")) && isWord("howbout", 1)) break;
-      if (isCall && isWord("and")) { next(); continue; }
-      if (isPunc(",") && !lineEnd(1) && !STARTERS.has(lc(peek(1))) && !isWord("mates", 1)) { next(); continue; }
-      break;
+      if (isWord("and")) {
+        fail("Not sure if this 'and' is another argument or another condition.",
+          "For another argument, use a comma. For a condition, put brackets round the call before it.");
+      }
+      if (!isPunc(",") || lineEnd(1) || statementAhead(1) || isWord("mates", 1)) break;
+      if (o.inCall === "nested" && isWord("howbout", 1)) break;
+      next();
     }
     return args;
   }
@@ -790,26 +786,30 @@ function parse(source) {
     return { type: "Pop", first, target, at: joined({ at: at(t) }, target) };
   }
 
+  // grab pies from menu    the thing called "pies"
+  // grab menu at k         whatever k is
   function grabExpr(o) {
     const t = peek();
     const startsLine = p === statementStart;
+    const done = (target, key) => ({ type: "Index", target, key, startsLine, at: span(t, toks[p - 1]) });
     next();
-    const start = p;
-    let key = null;
-    if (nameWord() && !isWord("drop")) {
-      const id = name("a key");
-      if (isWord("at")) {
-        next();
-        const k = isType("NUM") ? primary({}) : isType("STR") ? primary({}) : { type: "Key", id: name("a key") };
-        return { type: "Index", target: id, key: k, startsLine, at: span(t, toks[p - 1]) };
-      }
-      if (isWord("from")) key = { type: "Key", id };
-      else p = start;
+    if (isWord("from", 1) && (isType("NUM") || isType("STR"))) {
+      const key = primary({});
+      next();
+      return done(primary(o), key);
     }
-    if (!key) key = add({ noThen: false });
-    needWord("from", "Like this: grab pies from menu");
-    const target = primary(o);
-    return { type: "Index", target, key, startsLine, at: span(t, toks[p - 1]) };
+    const first = primary({});
+    if (isWord("from") && first.type === "Ident") {
+      next();
+      return done(primary(o), { type: "Key", id: first });
+    }
+    if (isWord("at")) {
+      next();
+      return done(first, primary(o));
+    }
+    if (isWord("from")) fail("`from` takes a name or a number.", "To work out which one, use `at`: grab goodies at (i plus 1)");
+    if (Object.hasOwn(ADD, lc(peek())) || Object.hasOwn(MULTIPLY, lc(peek()))) fail("`from` takes a name or a number.", "To work out which one, use `at`: grab goodies at (i plus 1)");
+    unexpected("'from' or 'at'", "Like this: grab pies from menu, or grab goodies at i");
   }
 
   function primary(o) {
@@ -871,16 +871,19 @@ function parse(source) {
       case "howbout": {
         next();
         const callee = isPunc("(") ? primary({}) : name("a function name", "Like this: howbout greet with \"Bruce\"");
-        const args = eatWord("with") ? callArgs({ noAnd: true, noThen: true, inBlock: o.inBlock, lambda: o.lambda, inCall: o.inCall ? "nested" : "outer" }, true) : [];
+        const args = eatWord("with") ? callArgs({ noThen: true, inBlock: o.inBlock, lambda: o.lambda, inCall: o.inCall ? "nested" : "outer" }) : [];
         return { type: "Call", callee, args, at: joined({ at: at(t) }, callee) };
       }
       case "sheepshear": {
         next();
+        const like = "Like this: sheepshear goodies from 1 to 3";
         const target = primary({});
-        needWord("from", "Like this: sheepshear goodies from 1 in 3");
+        needWord("from", like);
+        slicing++;
         const from = add({ noThen: true });
-        needWord("in", "Like this: sheepshear goodies from 1 in 3");
-        const to = add({ noThen: true, noAnd: o.noAnd });
+        slicing--;
+        needWord("to", like);
+        const to = add({ noThen: true });
         return { type: "Slice", target, from, to, at: span(t, toks[p - 1]) };
       }
     }
@@ -889,7 +892,7 @@ function parse(source) {
     if (w === "fresh" && isType("WORD", 1) && /^\p{Lu}/u.test(peek(1).value)) {
       next();
       const callee = name("a class name");
-      const args = eatWord("with") ? callArgs({ noAnd: true, noThen: true, inBlock: o.inBlock, lambda: o.lambda, inCall: o.inCall ? "nested" : "outer" }, true) : [];
+      const args = eatWord("with") ? callArgs({ noThen: true, inBlock: o.inBlock, lambda: o.lambda, inCall: o.inCall ? "nested" : "outer" }) : [];
       return { type: "New", callee, args, at: joined({ at: at(t) }, callee) };
     }
     if (nameWord()) {

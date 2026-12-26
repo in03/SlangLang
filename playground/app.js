@@ -31,7 +31,7 @@ const editor = CodeMirror.fromTextArea($("editor"), {
     Enter: (cm) => {
       const { line, ch } = cm.getCursor();
       const before = cm.getLine(line).slice(0, ch);
-      const opens = /^\s*(?:if|or if|otherwise|scoffin|dealin|pass|every|til|have a crack|she's cooked|either way|.* on the barbie)\b.*[:!,.]\s*$/i.test(before);
+      const opens = /^\s*(?:if|or if|otherwise|scoffin|dealin|pass|every|til|have a crack|she's cooked|either way|.* on the barbie)\b/i.test(before) && !/^\s*(?:if|or if|otherwise)\b.*,\s*\S/i.test(before);
       cm.replaceSelection("\n" + before.match(/^\s*/)[0] + (opens ? "  " : ""), "end");
     },
   },
@@ -300,10 +300,10 @@ const cheatSheet = () => `SlangLang is a joke programming language in Australian
 Write SlangLang code only, using the rules and examples below. Names should be funny and Australian.
 
 Rules
-- Blocks are indented by 2 spaces. A statement ends at the end of the line or with a full stop.
+- Indenting the next line by 2 spaces starts a block. There is no colon. A statement ends at the end of the line or with a full stop.
 - "x is 5" sets x. There are no symbols for operators, and names can have several words.
 - "then" calls a method, and spaces become camelCase: text then to upper case.
-- Arguments are separated by commas. Put brackets round a call when more arguments follow it.
+- Arguments are separated by commas, never "and". Put brackets round a call when more arguments follow it.
 - Inside a function, "our x is ..." changes a variable from outside it.
 
 JavaScript, then the same thing in SlangLang

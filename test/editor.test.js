@@ -11,11 +11,11 @@ const { PHRASES, getAllKeywords } = require("../lexer.js");
 
 const root = path.join(__dirname, "..");
 const source = `chuck in sqrt from maths.
-add on the barbie with first one, b:
+add on the barbie with first one, b
   serve first one plus b
 fair go.
 the big total is howbout add with 1, 2
-scoffin snag from esky: 1!
+scoffin snag from esky: 1
   Crikey! snag, the big total
 `;
 const labels = (text, line, col) => language.complete(text, line, col).map((c) => c.label);

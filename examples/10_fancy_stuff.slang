@@ -16,7 +16,7 @@ Crikey! total
 
 oi "our" changes something outside the function
 tally is 0
-sink one on the barbie:
+sink one on the barbie
   our tally is tally plus 1
 fair go.
 sink one
@@ -24,7 +24,7 @@ sink one
 Crikey! tally
 
 oi "hang on" waits for anything that takes a while
-smoko on the barbie with ms:
+smoko on the barbie with ms
   serve fresh Promise with done givin howbout setTimeout with done, ms
 fair go.
 Crikey! "Smoko..."

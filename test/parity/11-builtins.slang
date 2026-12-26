@@ -11,4 +11,4 @@ chuck in max and round from maths.
 Crikey! (howbout max with 3, 9, 2), (howbout round with 2.5), (howbout Number with "42") plus 1, howbout parseInt with "12px", 10
 Crikey! ("a-b-c" then replace all with "-", "+"), ("pie" then pad end with 5, "!"), "gday" then includes with "day"
 nums is esky: 1, 2, 3, 4.
-Crikey! (esky: 3, 1, 2) then sort, (esky: 1, 2, 3) sheepshear -1, sheepshear nums from 1 in 3
+Crikey! (esky: 3, 1, 2) then sort, (esky: 1, 2, 3) sheepshear -1, sheepshear nums from 1 to 3

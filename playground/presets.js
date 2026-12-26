@@ -22,56 +22,56 @@ menu is tuckshop: pie is 5, sauce is 1, roll is 4.
 grab pie from menu is 6
 Crikey! "Pies are up to $" plus grab pie from menu
 
-dealin from menu!
+dealin from menu
   Crikey! item, price
 who's full?`,
 
   "Round and round": `oi Loops
 
 sangas is esky: bloody ham, bloody cheese, bloody salad.
-scoffin snag from sangas!
+scoffin snag from sangas
   Crikey! snag
 who's full?
 
 oi Counts from 0
-pass the parcel, 3!
+pass the parcel, 3
   Crikey! "Unwrapping layer", parcel
 who's got it?
 
 oi "til" keeps going until it's true
 beers is 5
-til beers is 0.
+til beers is 0
   beers is beers minus 1
-  if beers is 3, carry on.
+  if beers is 3, carry on
   Crikey! beers, "left"
 fully sick.`,
 
   "Yeah, nah": `oi Making decisions
 
-verdict on the barbie with score:
-  if score tops or equals 90,
+verdict on the barbie with score
+  if score tops or equals 90
     serve "Ripper!"
-  or if score tops 50 and score cops 90,
+  or if score tops 50 and score cops 90
     serve "Not bad"
-  otherwise,
+  otherwise
     serve "Yeah, nah"
   make tracks.
 fair go.
 
-scoffin score from esky: 95, 70, 12!
+scoffin score from esky: 95, 70, 12
   Crikey! score, howbout verdict with score
 who's full?`,
 
   "On the barbie": `oi Functions go on the barbie
 
-shout on the barbie with name, drink is "beer":
+shout on the barbie with name, drink is "beer"
   serve name plus "'s shouting a round of " plus drink
 fair go.
 
 Crikey! howbout shout with "Shaz"
 Crikey! howbout shout with "Bruce", "lemon squash"
 
-fibo on the barbie with n:
+fibo on the barbie with n
   if n cops 2, serve n
   serve howbout fibo with n minus 1 plus howbout fibo with n minus 2
 fair go.
@@ -95,22 +95,22 @@ Crikey! culprits`,
 
   "She's cooked": `oi When things go wrong
 
-order on the barbie with item, stock:
+order on the barbie with item, stock
   suss if stock is nothin.
-  if grab item from stock is nothin,
+  if grab stock at item is nothin
     bugger "we don't do " plus item
   make tracks.
-  serve grab item from stock
+  serve grab stock at item
 fair go.
 
 stock is tuckshop: pie is 5, sauce is 1.
 
-have a crack:
+have a crack
   Crikey! howbout order with "pie", stock
   Crikey! howbout order with "quinoa", stock
-she's cooked with err:
+she's cooked with err
   Crikey! "Sorry mate, " plus grab message from err
-either way:
+either way
   Crikey! "Next!"`,
 
   "Chuck in a library": `oi Anything on npm, straight from the internet

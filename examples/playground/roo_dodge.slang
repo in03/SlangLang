@@ -28,19 +28,19 @@ grab position from sunlight then set with -20, 18, -30
 scene then add with sunlight
 
 oi ---------- Bits and pieces ----------
-paint on the barbie with colour:
+paint on the barbie with colour
   serve fresh MeshLambertMaterial with tuckshop: color is colour, flatShading is yeah
 fair go.
 
 oi Whack a shape onto something, at a spot
-whack on the barbie with mob, shape, colour, x, y, z:
+whack on the barbie with mob, shape, colour, x, y, z
   bit is fresh Mesh with shape, howbout paint with colour
   grab position from bit then set with x, y, z
   mob then add with bit
   serve bit
 fair go.
 
-box on the barbie with w, h, d:
+box on the barbie with w, h, d
   serve fresh BoxGeometry with w, h, d
 fair go.
 
@@ -53,7 +53,7 @@ grab position from sun then set with -30, 12, -260
 scene then add with sun
 
 lines is esky.
-pass the parcel, 14!
+pass the parcel, 14
   lines top up with howbout whack with scene, (howbout box with 0.25, 0.1, 4), "#f6f7f5", 0, 0, parcel times -12
 who's got it?
 
@@ -72,8 +72,8 @@ howbout whack with ute, (howbout box with 1, 0.6, 0.8), "#e3262e", 0, 1.4, 1.3
 howbout whack with ute, (howbout box with 1.05, 0.15, 0.85), "#f6f7f5", 0, 1.75, 1.3
 
 tyres is esky.
-scoffin side from esky: -1, 1!
-  scoffin axle from esky: -1.4, 1.4!
+scoffin side from esky: -1, 1
+  scoffin axle from esky: -1.4, 1.4
     tyre is howbout whack with ute, (fresh CylinderGeometry with 0.45, 0.45, 0.35, 10), "#1c1c1c", side, 0.45, axle
     grab z from grab rotation from tyre is 1.5708
     tyres top up with tyre
@@ -81,7 +81,7 @@ scoffin side from esky: -1, 1!
 who's full?
 
 oi ---------- Things you meet out there ----------
-make roo on the barbie:
+make roo on the barbie
   roo is fresh Group
   fur is "#8a5a3c"
   body is howbout whack with roo, (fresh SphereGeometry with 0.6, 7, 6), fur, 0, 1.2, 0
@@ -96,25 +96,25 @@ make roo on the barbie:
   serve roo
 fair go.
 
-make pie on the barbie:
+make pie on the barbie
   pie is fresh Group
   howbout whack with pie, (fresh CylinderGeometry with 0.8, 0.6, 0.45, 12), "#d99a4e", 0, 1, 0
   howbout whack with pie, (fresh SphereGeometry with 0.35, 8, 6), "#c8102e", 0, 1.25, 0
   serve pie
 fair go.
 
-make tree on the barbie:
+make tree on the barbie
   tree is fresh Group
   tall is 4 plus howbout random times 4
   howbout whack with tree, (fresh CylinderGeometry with 0.15, 0.3, tall, 6), "#d8cfc0", 0, tall dividedby 2, 0
-  pass the clump, 4!
+  pass the clump, 4
     leaves is howbout whack with tree, (fresh SphereGeometry with 1.3, 6, 5), "#6b7d4a", howbout random times 3 minus 1.5, (tall plus howbout random), howbout random times 2 minus 1
     grab y from grab scale from leaves is 0.6
   who's got it?
   serve tree
 fair go.
 
-make sign on the barbie:
+make sign on the barbie
   sign is fresh Group
   howbout whack with sign, (howbout box with 0.15, 3, 0.15), "#c9cdd0", 0, 1.5, 0
   diamond is howbout whack with sign, (howbout box with 1.7, 1.7, 0.1), "#ffc72c", 0, 3.4, 0
@@ -126,19 +126,19 @@ fair go.
 oi ---------- Traffic ----------
 traffic is esky.
 
-send out on the barbie with kind, body, x, z is -150:
+send out on the barbie with kind, body, x, z is -150
   grab position from body then set with x, 0, z
   scene then add with body
   traffic top up with tuckshop: kind, body, hops is howbout random times 6, drift is howbout random times 4 minus 2
 fair go.
 
-roadside on the barbie:
+roadside on the barbie
   side is 1
   if howbout random cops 0.5, side is -1
   serve side times (8 plus howbout random times 30)
 fair go.
 
-pass the parcel, 30!
+pass the parcel, 30
   howbout send out with "tree", (howbout make tree), (howbout roadside), parcel times -5
 who's got it?
 
@@ -154,8 +154,8 @@ next tree is 0
 last is 0
 bingle is nah
 
-start again on the barbie:
-  scoffin thing from traffic!
+start again on the barbie
+  scoffin thing from traffic
     if grab kind from thing isn't "tree", grab z from grab position from grab body from thing is 50
   who's full?
   our speed is 24
@@ -166,11 +166,11 @@ start again on the barbie:
   grab z from grab rotation from ute is 0
 fair go.
 
-crash on the barbie:
+crash on the barbie
   our bingle is yeah
   score is howbout floor with metres
   Crikey! "Bugger! Bonnet full of roo after", score, "metres and", pies, "pies."
-  if score tops best,
+  if score tops best
     our best is score
     Crikey! "That's your best run yet."
   make tracks.
@@ -178,7 +178,7 @@ crash on the barbie:
   howbout setTimeout with start again, 2200
 fair go.
 
-steer on the barbie with dt:
+steer on the barbie with dt
   spot is grab position from ute
   lean is 0
   if grab left from keys, lean is lean minus 1
@@ -190,30 +190,30 @@ steer on the barbie with dt:
 fair go.
 
 oi Has the ute run into this thing?
-touching on the barbie with spot, wide:
+touching on the barbie with spot, wide
   across is howbout abs with grab x from spot minus grab x from grab position from ute
   along is howbout abs with grab z from spot
   serve across cops wide and along cops 2.4
 fair go.
 
-roll on the barbie with thing, dt:
+roll on the barbie with thing, dt
   spot is grab position from grab body from thing
   kind is grab kind from thing
   grab z from spot is grab z from spot plus speed times dt
 
-  if kind equals "roo",
+  if kind equals "roo"
     beat is grab hops from thing plus dt times 7
     grab hops from thing is beat
     grab y from spot is (howbout abs with (howbout sin with beat)) times 1.6
     grab x from spot is grab x from spot plus grab drift from thing times dt
-    if howbout touching with spot, 1.7,
+    if howbout touching with spot, 1.7
       crash
     make tracks.
   make tracks.
 
-  if kind equals "pie",
+  if kind equals "pie"
     grab y from grab rotation from grab body from thing is metres dividedby 8
-    if howbout touching with spot, 1.9,
+    if howbout touching with spot, 1.9
       our pies is pies plus 1
       grab z from spot is 50
       Crikey! "Pie number", pies
@@ -222,59 +222,59 @@ roll on the barbie with thing, dt:
 fair go.
 
 oi Counts a timer down. Says yeah when it's time for another one
-due on the barbie with timer:
+due on the barbie with timer
   serve timer cops 0
 fair go.
 
-keep it coming on the barbie with dt:
+keep it coming on the barbie with dt
   our next roo is next roo minus dt
   our next pie is next pie minus dt
   our next sign is next sign minus dt
   our next tree is next tree minus dt
-  if next roo cops 0,
+  if next roo cops 0
     howbout send out with "roo", (howbout make roo), howbout random times 8 minus 4
     our next roo is 26 dividedby speed times (0.6 plus howbout random)
   make tracks.
-  if next pie cops 0,
+  if next pie cops 0
     howbout send out with "pie", (howbout make pie), howbout random times 8 minus 4
     our next pie is 1.5 plus howbout random times 3
   make tracks.
-  if next sign cops 0,
+  if next sign cops 0
     howbout send out with "sign", (howbout make sign), 7
     our next sign is 6 plus howbout random times 5
   make tracks.
-  if next tree cops 0,
+  if next tree cops 0
     howbout send out with "tree", (howbout make tree), (howbout roadside)
     our next tree is 4 dividedby speed
   make tracks.
 fair go.
 
-drive on the barbie with now:
+drive on the barbie with now
   howbout requestAnimationFrame with drive
   dt is howbout min with 0.05, (now minus last) dividedby 1000
   our last is now
 
-  if not bingle,
+  if not bingle
     our metres is metres plus speed times dt
     our speed is speed plus dt times 0.5
     howbout steer with dt
     howbout keep it coming with dt
-    scoffin tyre from tyres!
+    scoffin tyre from tyres
       grab x from grab rotation from tyre is minus metres
     who's full?
-    scoffin line from lines!
+    scoffin line from lines
       spot is grab position from line
       grab z from spot is grab z from spot plus speed times dt
       if grab z from spot tops 12, grab z from spot is grab z from spot minus 168
     who's full?
-    scoffin thing from traffic!
+    scoffin thing from traffic
       howbout roll with thing, dt
     who's full?
   make tracks.
 
   oi Chuck out anything that's gone past
   gone is traffic then filter with thing givin grab z from grab position from grab body from thing tops 14
-  scoffin thing from gone!
+  scoffin thing from gone
     scene then remove with grab body from thing
     ditch thing from traffic.
   who's full?

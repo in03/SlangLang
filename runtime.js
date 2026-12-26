@@ -82,11 +82,11 @@ function locate(err) {
 
 const TRANSLATIONS = [
   [/Maximum call stack|too much recursion/i, () => ["This function keeps calling itself and never stops.", "Give it a way out: an `if` that serves without calling itself again."]],
-  [/\$count/, () => ["This loop needs a number to count to.", "To go through a list, use: scoffin snag from goodies!"]],
-  [/is not iterable|undefined is not a function \(near/, () => ["Can't scoffin that, it isn't a list.", "For a tuckshop, use: dealin from menu!"]],
+  [/\$count/, () => ["This loop needs a number to count to.", "To go through a list, use: scoffin snag from goodies"]],
+  [/is not iterable|undefined is not a function \(near/, () => ["Can't scoffin that, it isn't a list.", "For a tuckshop, use: dealin from menu"]],
   [/(?:^|\s)(\S*?)\.?([\p{L}\p{N}_$]+) is not a function/u, (m) => (m[1]
     ? [`There's no '${m[2]}' to call here.`, `If it's a value and not something you call, use: grab ${m[2]} from ...`]
-    : [`'${m[2]}' isn't a function, so you can't call it.`, `Functions are made like this: ${m[2]} on the barbie:`])],
+    : [`'${m[2]}' isn't a function, so you can't call it.`, `Functions are made like this: ${m[2]} on the barbie`])],
   [/Cannot read propert(?:y|ies) of (undefined|null)(?: \(reading '(.+?)'\))?/, (m) => [`Tried to get ${m[2] ? `'${m[2]}'` : "something"} out of nothin.`, "Whatever's in front of it is empty. Crikey! it on the line above to check."]],
   [/(?:undefined|null) is not an object(?: \(evaluating '.*?([\p{L}\p{N}_$]+)'\))?/u, (m) => [`Tried to get ${m[1] ? `'${m[1]}'` : "something"} out of nothin.`, "Whatever's in front of it is empty. Crikey! it on the line above to check."]],
   [/(?:can't access property "(.+?)", )?(\S+) is (undefined|null)/, (m) => [`Tried to get ${m[1] ? `'${m[1]}'` : "something"} out of nothin.`, "Whatever's in front of it is empty. Crikey! it on the line above to check."]],

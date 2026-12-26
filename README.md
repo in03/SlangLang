@@ -3,12 +3,12 @@
 An Australian programming language. Reads like you're having a yarn, compiles to JavaScript.
 
 ```slang
-shout on the barbie with name, drink is "beer":
+shout on the barbie with name, drink is "beer"
   serve name plus "'s shouting a round of " plus drink
 fair go.
 
 mates is esky: bloody Shaz, bloody Bruce, bloody Davo.
-scoffin legend from mates!
+scoffin legend from mates
   Crikey! howbout shout with legend
 who's full?
 ```

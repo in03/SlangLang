@@ -18,7 +18,7 @@ Create a file with `.slang` extension and start coding in Australian!
 Crikey! "G'day mate!"
 
 sangas is esky: bloody ham, bloody cheese.
-scoffin snag from sangas!
+scoffin snag from sangas
   Crikey! snag
 who's full?
 ```
