@@ -71,7 +71,7 @@ chuck in shout from "./pub.slang".
 
 Spaces become camelCase. Pass options as a `tuckshop`, callbacks with `givin`, wait with `hang on`, and create classes with `fresh Thing with 1, 2`. You can use a library's classes but you can't write or extend one in SlangLang.
 
-In the [playground](https://slanglang.trevatt.co), `chuck in screen and keys from telly.` gives a canvas to draw on and the arrow keys. `examples/playground/roo_dodge.slang` in the repository is a whole three.js game.
+In the [playground](https://slanglang.trevatt.co), `chuck in screen and keys from telly.` gives a canvas to draw on and the arrow keys, and `chuck in tune from uhf.` talks to other browsers (see the spec). `examples/playground` in the repository has three big programs to learn from.
 
 ## Style
 

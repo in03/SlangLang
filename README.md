@@ -57,7 +57,11 @@ chuck in lodash, mates call it dash.
 chuck in shout from "./pub.slang".
 ```
 
-Works with npm libraries, Node's own modules and your other `.slang` files. In the playground, libraries come from [esm.sh](https://esm.sh), and `chuck in screen and keys from telly.` gives you something to draw on. [Roo dodge](examples/playground/roo_dodge.slang) is a whole three.js game written that way.
+Works with npm libraries, Node's own modules and your other `.slang` files. In the playground, libraries come from [esm.sh](https://esm.sh), and `chuck in screen and keys from telly.` gives you something to draw on. `chuck in tune from uhf.` talks straight to other people's browsers. Some things made with them:
+
+- [Roo dodge](examples/playground/roo_dodge.slang), a three.js driving game
+- [The pub tab](examples/playground/pub_tab.slang), a peer-to-peer tab with a hand-rolled CRDT
+- [Fibonacci pies](examples/playground/fibonacci_pies.slang), which is what it sounds like
 
 ## When it breaks
 

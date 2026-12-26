@@ -6,7 +6,7 @@ chuck in Scene, Color, Fog, PerspectiveCamera, WebGLRenderer from "three@0.180.0
 chuck in Mesh, Group, MeshLambertMaterial, MeshBasicMaterial from "three@0.180.0".
 chuck in BoxGeometry, SphereGeometry, ConeGeometry, CylinderGeometry from "three@0.180.0".
 chuck in HemisphereLight, DirectionalLight from "three@0.180.0".
-chuck in screen and keys from telly.
+chuck in screen, keys and room from telly.
 chuck in random, sin, abs, min, max, floor from maths.
 
 oi ---------- Set the scene ----------
@@ -26,6 +26,16 @@ scene then add with fresh HemisphereLight with "#ffd9b0", "#7a3b1e", 2
 sunlight is fresh DirectionalLight with "#ffb066", 3
 grab position from sunlight then set with -20, 18, -30
 scene then add with sunlight
+
+oi Someone's turned their phone, or gone full screen
+fit on the barbie
+  wide is grab wide from room
+  tall is grab tall from room
+  if wide is grab width from screen and tall is grab height from screen, serve
+  telly then set size with wide, tall, nah
+  grab aspect from eyes is wide dividedby tall
+  eyes then update projection matrix
+fair go.
 
 oi ---------- Bits and pieces ----------
 paint on the barbie with colour
@@ -253,6 +263,7 @@ drive on the barbie with now
   howbout requestAnimationFrame with drive
   dt is howbout min with 0.05, (now minus last) dividedby 1000
   our last is now
+  fit
 
   if not bingle
     our metres is metres plus speed times dt

@@ -4,11 +4,9 @@
 <style>
   html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
-  button { position: absolute; right: 8px; bottom: 8px; border: 0; border-radius: 6px; padding: 12px 14px; font: 600 15px system-ui, sans-serif; background: #000a; color: #fff; cursor: pointer; }
-  button:focus-visible { outline: 3px solid #ffc72c; }
-  :fullscreen button { display: none; }
 </style>
 <script id="worker" type="text/plain">/*WORKER*/</script>
+<script id="peerjs" type="text/plain">/*PEERJS*/</script>
 <body></body>
 <script>
   // Sits between the page and the worker. See worker.js.
@@ -20,6 +18,7 @@
     if (worker) worker.terminate();
     worker = null;
     document.body.replaceChildren();
+    hangUp();
   }
 
   // ---------------------------------------------------------------- the telly
@@ -28,32 +27,30 @@
     // The page has to make room for us first
     if (!innerWidth && tries < 40) return setTimeout(telly, 25, id, tries + 1);
     const canvas = document.createElement("canvas");
-    const scale = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round((innerWidth || 600) * scale);
-    canvas.height = Math.round((innerHeight || 400) * scale);
+    const { wide, tall } = room();
+    canvas.width = wide || 600;
+    canvas.height = tall || 400;
     document.body.replaceChildren(canvas);
     if (!canvas.transferControlToOffscreen) return worker.postMessage({ type: "screen" });
     const screen = canvas.transferControlToOffscreen();
     worker.postMessage({ type: "screen", screen }, [screen]);
-    if (document.fullscreenEnabled) {
-      const big = document.createElement("button");
-      big.textContent = "Full screen";
-      big.onclick = () => { document.documentElement.requestFullscreen().catch(() => {}); focus(); };
-      document.body.append(big);
-    }
     // Holding the left or right half works like holding that arrow key
     const fingers = new Map();
-    const steer = () => { for (const side of ["left", "right"]) key(side, [...fingers.values()].includes(side)); };
+    const steer = () => { for (const side of ["left", "right"]) key(side, [...fingers.values()].includes(side), true); };
     const press = (e) => { fingers.set(e.pointerId, e.clientX < innerWidth / 2 ? "left" : "right"); steer(); };
-    canvas.onpointerdown = (e) => { focus(); canvas.setPointerCapture(e.pointerId); press(e); };
-    canvas.onpointermove = (e) => { if (fingers.has(e.pointerId)) press(e); };
-    canvas.onpointerup = canvas.onpointercancel = (e) => { fingers.delete(e.pointerId); steer(); };
+    const point = (e, down) => worker && worker.postMessage({ type: "finger", down, x: e.clientX / innerWidth, y: e.clientY / innerHeight });
+    canvas.onpointerdown = (e) => { focus(); canvas.setPointerCapture(e.pointerId); point(e, true); press(e); };
+    canvas.onpointermove = (e) => { if (fingers.has(e.pointerId)) { point(e, true); press(e); } };
+    canvas.onpointerup = canvas.onpointercancel = (e) => { fingers.delete(e.pointerId); steer(); if (!fingers.size) point(e, false); };
     // Without these, a long press selects text or opens a menu
     canvas.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
     canvas.oncontextmenu = (e) => e.preventDefault();
   }
+  // Turning a phone or going full screen changes how much room there is
+  const room = () => ({ wide: Math.round(innerWidth * Math.min(devicePixelRatio || 1, 2)), tall: Math.round(innerHeight * Math.min(devicePixelRatio || 1, 2)) });
+  addEventListener("resize", () => { if (worker && innerWidth && document.querySelector("canvas")) worker.postMessage({ type: "room", ...room() }); });
   const NAMES = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", " ": "space", a: "left", d: "right", w: "up", s: "down" };
-  const key = (name, down) => worker && worker.postMessage({ type: "key", name, down });
+  const key = (name, down, touch) => worker && worker.postMessage({ type: "key", name, down, touch });
   for (const type of ["keydown", "keyup"]) {
     addEventListener(type, (e) => {
       const name = NAMES[e.key.length === 1 ? e.key.toLowerCase() : e.key];
@@ -63,6 +60,61 @@
     });
   }
   addEventListener("blur", () => Object.values(NAMES).forEach((n) => key(n, false)));
+
+  // ---------------------------------------------------------------- the UHF
+  // Everyone on a channel connects to everyone else. A public PeerJS server does
+  // the introductions, then it's browser to browser. There are eight spots on a
+  // channel: take the first free one, then call all the others.
+  const SPOTS = 8;
+  let peer = null;
+  const calls = new Map(); // peer id -> connection
+  const toWorker = (m) => worker && worker.postMessage({ type: "uhf", ...m });
+  function hangUp() {
+    // Say goodbye, or it takes the others a while to notice
+    for (const call of calls.values()) call.send({ bye: true });
+    calls.clear();
+    const old = peer;
+    peer = null;
+    if (old) setTimeout(() => old.destroy(), 200);
+  }
+  addEventListener("pagehide", hangUp);
+  function tune(channel) {
+    if (!window.Peer) {
+      const script = document.createElement("script");
+      script.textContent = document.getElementById("peerjs").textContent;
+      document.head.append(script);
+    }
+    // Any word works as a channel, so spell it out in letters PeerJS is happy with
+    const code = [...new TextEncoder().encode(channel.trim().toLowerCase())].slice(0, 40).map((b) => b.toString(16).padStart(2, "0")).join("");
+    const spot = (n) => `slanglang-uhf-${code}-${n}`;
+    const answer = (call) => {
+      const off = () => { if (calls.get(call.peer) === call) { calls.delete(call.peer); toWorker({ event: "mates", mates: calls.size }); } };
+      call.on("open", () => { calls.set(call.peer, call); toWorker({ event: "mates", mates: calls.size }); });
+      call.on("data", (said) => (said.bye ? call.close() : toWorker({ event: "heard", data: said.yarn })));
+      call.on("close", off);
+      call.on("error", off);
+    };
+    const claim = (n) => {
+      if (n >= SPOTS) return toWorker({ event: "failed", data: `Channel ${channel} is full. Try another one.` });
+      const mine = peer = new Peer(spot(n), /*BROKER*/{});
+      let on = false;
+      mine.on("open", () => {
+        if (on || peer !== mine) return;
+        on = true;
+        toWorker({ event: "tuned" });
+        for (let i = 0; i < SPOTS; i++) if (i !== n) answer(mine.connect(spot(i), { reliable: true, serialization: "json" }));
+      });
+      mine.on("connection", answer);
+      mine.on("disconnected", () => { if (on && peer === mine && !mine.destroyed) setTimeout(() => peer === mine && !mine.destroyed && mine.reconnect(), 3000); });
+      mine.on("error", (err) => {
+        if (peer !== mine || on) return; // calling an empty spot is an "error" too
+        mine.destroy();
+        if (err.type === "unavailable-id") claim(n + 1);
+        else toWorker({ event: "failed", data: "Check you're online, then have another go." });
+      });
+    };
+    claim(0);
+  }
 
   // ---------------------------------------------------------------- messages
   addEventListener("message", ({ source, data }) => {
@@ -75,6 +127,11 @@
     worker.onmessage = (e) => {
       waiting = 0;
       if (e.data.type === "pong") return;
+      if (e.data.type === "uhf") {
+        if (e.data.action === "tune") tune(e.data.channel);
+        else for (const call of calls.values()) call.send({ yarn: e.data.data });
+        return;
+      }
       send({ ...e.data, id: data.id });
       if (e.data.type === "telly") telly(data.id);
     };

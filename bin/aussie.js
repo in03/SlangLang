@@ -47,6 +47,7 @@ const loading = [];
 
 async function load(from, importer) {
   if (from === "telly") throw new SlangError("There's no telly out here.", {}, "Programs that draw need the playground: https://slanglang.trevatt.co");
+  if (from === "uhf") throw new SlangError("There's no radio out here.", {}, "Programs that talk to other people need the playground: https://slanglang.trevatt.co");
   // "three@0.180.0" is for the playground. Here, you get the version you installed.
   from = from.replace(/^(@?[^@]+)@[^/]+/, "$1");
   const here = path.dirname(path.resolve(importer));
