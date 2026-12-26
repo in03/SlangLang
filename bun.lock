@@ -7,6 +7,7 @@
       "devDependencies": {
         "@fontsource-variable/overpass": "^5.0.0",
         "@fontsource-variable/overpass-mono": "^5.0.0",
+        "@fontsource/gochi-hand": "^6.0.0",
         "codemirror": "^5.65.16",
         "esbuild": "^0.27.2",
         "fflate": "^0.8.2",
@@ -69,6 +70,8 @@
     "@fontsource-variable/overpass": ["@fontsource-variable/overpass@5.3.1", "", {}, "sha512-U3b+g98S8J5mNzrl/NhHfZSQTUiExVGJX1Qb8RGjVGWwbEHk0/YwOLioZiXCmBP1qGRqtY4l09lUye4LHPv6nw=="],
 
     "@fontsource-variable/overpass-mono": ["@fontsource-variable/overpass-mono@5.3.1", "", {}, "sha512-lQq9+NXS4wUNGixN75Ed8y+8/iLgxoziz9PRsThQhk44zbTN5yQCWgy/Gpx9eAbejnoVsRGW4QziSekvYa/O3w=="],
+
+    "@fontsource/gochi-hand": ["@fontsource/gochi-hand@6.0.0", "", {}, "sha512-djuXvNdjd4oGtrzz7lEWLciWpMmULS4K1yTkZUcU4YISfMraTaGgp/YwxZWWDt0VIAHM/PoPeY43sTI3NirzDw=="],
 
     "codemirror": ["codemirror@5.65.21", "", {}, "sha512-6teYk0bA0nR3QP0ihGMoxuKzpl5W80FpnHpBJpgy66NK3cZv5b/d/HY8PnRvfSsCG1MTfr92u2WUl+wT0E40mQ=="],
 

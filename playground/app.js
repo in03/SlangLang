@@ -1,5 +1,7 @@
 const CodeMirror = require("codemirror");
 require("codemirror/addon/hint/show-hint.js");
+require("codemirror/addon/runmode/runmode.js");
+require("codemirror/mode/javascript/javascript.js");
 const language = require("../editor/language.js");
 const { compile } = require("../compiler.js");
 const presets = require("./presets.js");
@@ -13,9 +15,9 @@ const el = (tag, props = {}, ...children) => {
   e.append(...children);
   return e;
 };
-// Storage can be switched off. Nothing here is worth breaking over.
-const remember = (k, v) => { try { localStorage.setItem(k, v); } catch { /* no worries */ } };
-const recall = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const colour = (text, language, where) => { where.textContent = ""; CodeMirror.runMode(text, language, where); };
+
+const narrow = matchMedia("(max-width: 860px)");
 
 // ------------------------------------------------------------------ editor
 const editor = CodeMirror.fromTextArea($("editor"), {
@@ -74,11 +76,6 @@ editor.on("inputRead", (cm, change) => {
   if (/(?:^|[^\w'])[a-z]{2,}$/i.test(cm.getLine(change.from.line).slice(0, cm.getCursor().ch))) showHints();
 });
 
-const themes = [...$("theme").options].map((o) => o.value);
-const setTheme = (t) => { $("theme").value = t; editor.setOption("theme", t); };
-setTheme(themes.includes(recall("slanglang-theme")) ? recall("slanglang-theme") : "road");
-$("theme").onchange = (e) => { setTheme(e.target.value); remember("slanglang-theme", e.target.value); };
-
 // ------------------------------------------------------------------ examples
 for (const [name, source] of Object.entries(presets)) {
   const lines = source.split("\n").length;
@@ -98,6 +95,7 @@ function open(source, name) {
   editor.clearHistory();
   mark(name);
   stop();
+  showTab("code");
   $("out").replaceChildren(el("p", { className: "hint" }, "Hit Run it, or press Ctrl+Enter (⌘+Enter on a Mac)."));
   history.replaceState(null, "", location.pathname + location.search);
 }
@@ -117,12 +115,12 @@ function markError({ line, col, len }) {
 function check() {
   try {
     const { js } = compile(editor.getValue(), { target: "esmodule" });
-    $("js").textContent = js || "// nothing yet";
+    colour(js || "// nothing yet", "javascript", $("js"));
     $("lint").textContent = "";
     clearMarks();
   } catch (err) {
     if (!err.problem) throw err;
-    $("js").textContent = "// Fix the mistake first and the JavaScript will turn up here.";
+    colour("// Fix the mistake first and the JavaScript will turn up here.", "javascript", $("js"));
     $("lint").textContent = `Line ${err.line}: ${err.problem}`;
     markError(err);
   }
@@ -151,7 +149,7 @@ function setRunning(on, status = "") {
 }
 function showTelly(on) {
   runner.hidden = !on;
-  document.querySelector(".workbench").classList.toggle("telly", on);
+  $("workbench").classList.toggle("telly", on);
 }
 function stop() {
   runId++;
@@ -182,7 +180,7 @@ function showError(e) {
   box.append(el("strong", {}, HEADINGS[e.kind] || "Strewth!"), el("p", {}, e.problem));
   if (e.hint) box.append(el("p", {}, e.hint));
   if (e.line) {
-    box.append(el("button", { type: "button", onclick: () => { editor.focus(); editor.setCursor({ line: e.line - 1, ch: (e.col || 1) - 1 }); } }, `Go to line ${e.line}`));
+    box.append(el("button", { type: "button", onclick: () => { if (narrow.matches) showTab("code"); editor.focus(); editor.setCursor({ line: e.line - 1, ch: (e.col || 1) - 1 }); } }, `Go to line ${e.line}`));
     markError(e);
   }
   const plate = el("div", { className: "warning" }, box);
@@ -210,7 +208,7 @@ addEventListener("message", ({ source, data }) => {
   if (data.type === "telly") {
     showTelly(true);
     $("status").textContent = "";
-    if (innerWidth <= 860) runner.scrollIntoView({ block: "start" });
+    if (narrow.matches) $("workbench").scrollIntoView({ block: "nearest" });
     runner.focus();
   }
   if (data.type === "ask") {
@@ -223,7 +221,7 @@ addEventListener("message", ({ source, data }) => {
   }
   if (data.type === "done") {
     // Something on the telly keeps going until it's stopped
-    if (document.querySelector(".workbench").classList.contains("telly")) return $("status").textContent = "On the telly";
+    if ($("workbench").classList.contains("telly")) return $("status").textContent = "On the telly";
     setRunning(false);
     if (!out.childNodes.length) out.append(el("p", { className: "hint" }, "It ran, but it didn't print anything. Crikey! is how you print."));
   }
@@ -238,23 +236,36 @@ addEventListener("message", ({ source, data }) => {
 post({ type: "hello" }); // in case it was ready before we were
 
 // ------------------------------------------------------------------ tabs
-function showTab(name) {
-  if (document.querySelector(".workbench").classList.contains("telly")) runner.hidden = name !== "out";
-  for (const t of ["out", "js"]) {
-    $(t).hidden = t !== name;
-    $(`tab-${t}`).setAttribute("aria-selected", String(t === name));
-    $(`tab-${t}`).tabIndex = t === name ? 0 : -1;
-  }
-}
-for (const t of ["out", "js"]) {
-  $(`tab-${t}`).onclick = () => showTab(t);
-  $(`tab-${t}`).onkeydown = (e) => {
-    if (!["ArrowLeft", "ArrowRight"].includes(e.key)) return;
-    const other = t === "out" ? "js" : "out";
-    showTab(other);
-    $(`tab-${other}`).focus();
+// Works a row of tabs, arrow keys and all. show(id) does the rest.
+function tabs(row, show) {
+  const all = [...row.querySelectorAll("[role=tab]")];
+  const pick = (tab) => {
+    for (const t of all) { t.setAttribute("aria-selected", String(t === tab)); t.tabIndex = t === tab ? 0 : -1; }
+    show(tab.id.replace("tab-", ""));
   };
+  for (const t of all) {
+    t.onclick = () => pick(t);
+    t.onkeydown = (e) => {
+      const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+      if (!step) return;
+      const seen = all.filter((x) => x.offsetParent);
+      const to = seen[(seen.indexOf(t) + step + seen.length) % seen.length];
+      pick(to);
+      to.focus();
+    };
+  }
+  return (name) => pick($("tab-" + name));
 }
+const pickView = tabs($("workbench"), (view) => {
+  $("workbench").dataset.view = view;
+  editor.refresh(); // it can't measure itself while it's hidden
+});
+// There's no Code tab on a wide screen, because the code is always there
+function showTab(view) { pickView(view === "code" && !narrow.matches ? "out" : view); }
+narrow.addEventListener("change", () => { if ($("workbench").dataset.view === "code") showTab("code"); });
+tabs(document.querySelector(".guide"), (name) => {
+  for (const [tab, panel] of [["cheat", "cheat-sheet"], ["setup", "setup"], ["ai", "ai"]]) $(panel).hidden = tab !== name;
+});
 
 // ------------------------------------------------------------------ sharing
 // The whole program goes in the link, so there's nothing to store.
@@ -279,10 +290,12 @@ function openLink() {
 addEventListener("hashchange", openLink);
 
 // ------------------------------------------------------------------ reference
-for (const [title, rows] of reference) {
-  const body = el("tbody", {}, ...rows.map(([js, slang]) => el("tr", {}, el("td", {}, js), el("td", {}, slang))));
-  $("reference").append(el("table", {}, el("caption", {}, title), body));
-}
+const code = (text, language) => { const td = el("td", { className: "cm-s-road" }); colour(text, language, td); return td; };
+reference.forEach(([title, rows], i) => {
+  const body = el("tbody", {}, ...rows.map(([js, slang]) => el("tr", {}, code(js, "javascript"), code(slang, "slanglang"))));
+  // Folded up on a phone, apart from the first
+  $("reference").append(el("details", { open: !narrow.matches || i === 0 }, el("summary", {}, title), el("table", {}, body)));
+});
 const cheatSheet = () => `SlangLang is a joke programming language in Australian slang that compiles to JavaScript.
 Write SlangLang code only, using the rules and examples below. Names should be funny and Australian.
 

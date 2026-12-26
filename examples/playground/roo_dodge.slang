@@ -1,5 +1,5 @@
 oi ROO DODGE
-oi Steer with the arrow keys, or tap either side of the screen.
+oi Steer with the arrow keys, or hold down either side of the picture.
 oi Dodge the roos. Scoff the pies. Get home before dark.
 
 chuck in Scene, Color, Fog, PerspectiveCamera, WebGLRenderer from "three@0.180.0".
@@ -282,5 +282,5 @@ drive on the barbie with now:
   telly then render with scene, eyes
 fair go.
 
-Crikey! "Arrow keys to steer. Tap the picture first if nothing happens."
+Crikey! "Steer with the arrow keys, or hold down either side of the picture."
 howbout requestAnimationFrame with drive

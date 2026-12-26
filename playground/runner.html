@@ -2,7 +2,7 @@
 <meta charset="utf-8">
 <title>SlangLang runner</title>
 <style>
-  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; margin: 0; height: 100%; background: #000; overflow: hidden; }
   canvas { display: block; width: 100%; height: 100%; object-fit: contain; touch-action: none; }
   button { position: absolute; right: 8px; bottom: 8px; border: 0; border-radius: 6px; padding: 12px 14px; font: 600 15px system-ui, sans-serif; background: #000a; color: #fff; cursor: pointer; }
   button:focus-visible { outline: 3px solid #ffc72c; }
@@ -41,10 +41,16 @@
       big.onclick = () => { document.documentElement.requestFullscreen().catch(() => {}); focus(); };
       document.body.append(big);
     }
-    // Tapping the left or right half works like holding that arrow key
-    const lift = () => { key("left", false); key("right", false); };
-    canvas.onpointerdown = (e) => { focus(); lift(); key(e.clientX < innerWidth / 2 ? "left" : "right", true); };
-    canvas.onpointerup = canvas.onpointercancel = canvas.onpointerleave = lift;
+    // Holding the left or right half works like holding that arrow key
+    const fingers = new Map();
+    const steer = () => { for (const side of ["left", "right"]) key(side, [...fingers.values()].includes(side)); };
+    const press = (e) => { fingers.set(e.pointerId, e.clientX < innerWidth / 2 ? "left" : "right"); steer(); };
+    canvas.onpointerdown = (e) => { focus(); canvas.setPointerCapture(e.pointerId); press(e); };
+    canvas.onpointermove = (e) => { if (fingers.has(e.pointerId)) press(e); };
+    canvas.onpointerup = canvas.onpointercancel = (e) => { fingers.delete(e.pointerId); steer(); };
+    // Without these, a long press selects text or opens a menu
+    canvas.addEventListener("touchstart", (e) => e.preventDefault(), { passive: false });
+    canvas.oncontextmenu = (e) => e.preventDefault();
   }
   const NAMES = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "up", ArrowDown: "down", " ": "space", a: "left", d: "right", w: "up", s: "down" };
   const key = (name, down) => worker && worker.postMessage({ type: "key", name, down });

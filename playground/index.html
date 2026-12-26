@@ -21,71 +21,78 @@
         <p class="legend">Distances in lines of code</p>
       </nav>
     </div></div>
-    <button id="roo" type="button" aria-pressed="false">
+    <button id="roo" type="button" aria-pressed="false" aria-label="Play Dodge the Roos, a game written in SlangLang">
       <svg viewBox="0 0 200 200" aria-hidden="true"><rect x="31" y="31" width="138" height="138" rx="13" transform="rotate(45 100 100)" fill="#ffc72c"/><rect x="37" y="37" width="126" height="126" rx="8" transform="rotate(45 100 100)" fill="none" stroke="#000" stroke-width="4"/><g transform="translate(43 46) scale(.215)"><path d="M406.5 43.56c-2.8 0-5.3.53-7.2 1.56c2.7 19.56 4.6 24.05 20.1 34.39C398.5 118 412 129.5 305.1 116.2c-47.2-5.9-82.9 2.6-117.3 28.5c-48.3 36.4-64.3 56.8-89.6 123.5c-18.05 47.6.1 145.4-68.07 110.8c-6.44-2.2-13.28-2.6-7.86 6.6c9.53 14.7 27.36 25.1 49.94 16c35.39-14.4 32.49-62.8 58.49-121.2c9-20.5 29.5-69.3 48.8-46.7c6.6 7.8 13.8 23.8 10.1 31.4c-15.9 33.3-25.4 56.6-50.3 75.7c3.7 42.2 2.3 87.8-20.4 120.7l8.8 6.9c13.2-9.3 28.2-19 32.5-32.5c1-19.5 3.9-22 2.3-63.2c17.4-17.4 35.3-31.5 50.8-60.9c28.8-8.3 46.3-31.7 70.6-54.3c4.4-4.1 8.1-8.3 11.7-12.3c8-15.8 3.2-34.7-2.8-52.8c16 8.5 22.9 22.8 24.4 36.1c12.8-.6 23.5-1.9 34.6-5.3c-3.5-18.7 2.9-31 18.3-43.9c-9.1 24-12.2 30.4-4.8 39.3c.1-.1.3-.2.4-.2c4.8 9.7 4.7 19.1 4.9 29.4c-5.2 7.1-12.9 5.2-20 5.3l-15.4 19.5c13.3-1.7 51.6-9.4 51.8-15.4c.8-16.6 4.4-34.4-1-49.8c10.3-7.6 19.7-18.6 27.5-29.4c11-15.4 14.4-28.3 26.7-49.9c2.6-4.6 32.5 7.5 38 5.8c8.7-2.7 14.3-6.4 13.4-15.8c-.2-2.6-13.7-11.1-20.9-16.5c0 0 1.2-9.6-1.5-13.27c-4.2-5.75-19.8-9.42-19.8-9.42c-2.9-21.6-27.7-35.48-42.9-35.35"/></g></svg>
-      <span>Dodge the roos</span>
+      <span class="note" aria-hidden="true">
+        <svg viewBox="0 0 60 60"><path d="M10 54C2 34 12 16 42 11M29 3l14 8-9 13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Dodge the Roos – written in SlangLang!
+      </span>
     </button>
   </header>
 
   <main>
-    <div class="workbench">
-      <section class="panel" aria-label="Your program">
-        <div class="bar">
+    <div class="workbench" id="workbench" data-view="code">
+      <div class="bar">
+        <div class="actions">
           <button id="run" class="go" type="button">Run it</button>
           <button id="share" type="button">Copy link</button>
-          <label class="colours">Colours
-            <select id="theme">
-              <option value="road">road</option>
-              <option value="dracula">dracula</option>
-              <option value="nord">nord</option>
-              <option value="gruvbox-dark">gruvbox</option>
-              <option value="monokai">monokai</option>
-              <option value="solarized dark">solarized</option>
-              <option value="material-darker">material</option>
-            </select>
-          </label>
+          <span id="status" role="status"></span>
         </div>
+        <div class="tabs" role="tablist" aria-label="Code and output">
+          <button role="tab" id="tab-code" aria-controls="code" type="button">Code</button>
+          <button role="tab" id="tab-out" aria-controls="result" type="button">Output</button>
+          <button role="tab" id="tab-js" aria-controls="js" type="button">JavaScript</button>
+        </div>
+      </div>
+      <section id="code" aria-label="Your program">
         <textarea id="editor" aria-label="SlangLang code" spellcheck="false" autocapitalize="off"></textarea>
         <p id="lint" role="status"></p>
       </section>
-
-      <section class="panel" aria-label="What it does">
-        <div class="bar" role="tablist">
-          <button role="tab" id="tab-out" aria-controls="out" aria-selected="true" type="button">Output</button>
-          <button role="tab" id="tab-js" aria-controls="js" aria-selected="false" tabindex="-1" type="button">JavaScript</button>
-          <span id="status" role="status"></span>
-        </div>
+      <section id="result" aria-label="Output">
         <iframe id="runner" src="runner.html" sandbox="allow-scripts" allow="fullscreen" hidden title="What your program draws"></iframe>
-        <div id="out" role="tabpanel" aria-labelledby="tab-out" tabindex="0"></div>
-        <pre id="js" role="tabpanel" aria-labelledby="tab-js" tabindex="0" hidden></pre>
+        <div id="out" tabindex="0"></div>
       </section>
+      <pre id="js" class="cm-s-road" tabindex="0" aria-label="The JavaScript it turns into"></pre>
     </div>
 
-    <section class="setup">
-      <div>
-        <h2>Use it on your computer</h2>
-        <p>You need <a href="https://nodejs.org">Node</a> 20 or newer. Then run your programs with <code>aussie yarn.slang</code></p>
-        <div class="command"><code id="install"></code><button type="button" data-copy="install">Copy</button></div>
+    <div class="guide">
+      <div class="tabs" role="tablist" aria-label="Help">
+        <button role="tab" id="tab-cheat" aria-controls="cheat-sheet" aria-selected="true" type="button">Cheat sheet</button>
+        <button role="tab" id="tab-setup" aria-controls="setup" aria-selected="false" tabindex="-1" type="button">Install it</button>
+        <button role="tab" id="tab-ai" aria-controls="ai" aria-selected="false" tabindex="-1" type="button">Use it with AI</button>
       </div>
-      <div>
-        <h2>In your editor</h2>
-        <p>Colours, autocomplete, mistakes underlined as you type, and an explanation when you hover.</p>
-        <p class="links"><a class="plate" href="slanglang.vsix" download>Get the VS Code extension</a> <a href="https://github.com/in03/slanglang/blob/main/editor/README.md">Other editors</a></p>
-      </div>
-      <div>
-        <h2>With a coding agent</h2>
-        <p>Paste this into Claude Code or whatever you use. It'll install SlangLang, learn the language and get stuck in.</p>
-        <p class="links"><button id="agent" type="button" class="plate">Copy the prompt</button> <a href="agents.txt">Read the instructions</a></p>
-      </div>
-    </section>
 
-    <section class="reference">
-      <div class="reference-head">
-        <h2>If you know JavaScript</h2>
-        <p>You're most of the way there. <button id="cheat" type="button" class="quiet">Copy the cheat sheet</button> and paste it into any AI chat to have it write SlangLang for you.</p>
-      </div>
-      <div id="reference"></div>
-    </section>
+      <section role="tabpanel" id="cheat-sheet" aria-labelledby="tab-cheat">
+        <p>JavaScript on the left, SlangLang on the right.</p>
+        <div id="reference"></div>
+      </section>
+
+      <section role="tabpanel" id="setup" aria-labelledby="tab-setup" class="pair" hidden>
+        <div>
+          <h2>On your computer</h2>
+          <p>You need <a href="https://nodejs.org">Node</a> 20 or newer. Then run your programs with <code>aussie yarn.slang</code></p>
+          <div class="command"><code id="install"></code><button type="button" data-copy="install">Copy</button></div>
+        </div>
+        <div>
+          <h2>In your editor</h2>
+          <p>Colours, autocomplete, mistakes underlined as you type, and an explanation when you hover.</p>
+          <p class="links"><a class="plate" href="slanglang.vsix" download>Get the VS Code extension</a> <a href="https://github.com/in03/slanglang/blob/main/editor/README.md">Other editors</a></p>
+        </div>
+      </section>
+
+      <section role="tabpanel" id="ai" aria-labelledby="tab-ai" class="pair" hidden>
+        <div>
+          <h2>Coding agents</h2>
+          <p>Paste this into Claude Code or whatever you use. It'll install SlangLang, learn the skill and get stuck in.</p>
+          <p class="links"><button id="agent" type="button" class="plate">Copy the prompt</button> <a href="agents.txt">Read the instructions</a></p>
+        </div>
+        <div>
+          <h2>Any other AI chat</h2>
+          <p>No tools needed. This has the whole cheat sheet in it, so just add what you want written.</p>
+          <p class="links"><button id="cheat" type="button" class="plate">Copy the cheat sheet</button></p>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer>

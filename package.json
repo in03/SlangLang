@@ -13,6 +13,7 @@
   "devDependencies": {
     "@fontsource-variable/overpass": "^5.0.0",
     "@fontsource-variable/overpass-mono": "^5.0.0",
+    "@fontsource/gochi-hand": "^6.0.0",
     "codemirror": "^5.65.16",
     "esbuild": "^0.27.2",
     "fflate": "^0.8.2"
