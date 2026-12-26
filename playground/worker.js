@@ -13,9 +13,21 @@ const print = (...values) => {
 };
 const console = { log: print, info: print, warn: print, error: print };
 
-// The telly: a screen to draw on, and which keys are down.
-//   chuck in screen and keys from telly.
+// The telly: a screen to draw on, and ways to tell what people are doing to it.
+//   chuck in screen, keys, finger and room from telly.
 const keys = { left: false, right: false, up: false, down: false, space: false };
+const finger = { x: 0, y: 0, down: false }; // a mouse counts as a finger
+const room = { wide: 0, tall: 0 };          // how big the screen could be right now
+let touchSteers = true;
+
+// Programs look once a frame, so make sure a quick tap lasts long enough to be seen.
+const lifting = new Map();
+function press(thing, name, down) {
+  const id = name + (thing === finger);
+  clearTimeout(lifting.get(id));
+  if (down) thing[name] = true;
+  else lifting.set(id, setTimeout(() => { thing[name] = false; }, 40));
+}
 let telly = null;
 let plugIn = null;
 function getTelly() {
@@ -75,9 +87,18 @@ function fail(err) {
 self.addEventListener("message", ({ data }) => {
   if (data.type === "ping") postMessage({ type: "pong" });
   if (data.type === "uhf") onRadio(data);
-  if (data.type === "key") keys[data.name] = data.down;
+  if (data.type === "key" && (touchSteers || !data.touch)) press(keys, data.name, data.down);
+  if (data.type === "finger") {
+    if (data.down) Object.assign(finger, { x: data.x * room.wide, y: data.y * room.tall });
+    press(finger, "down", data.down);
+  }
+  if (data.type === "room") Object.assign(room, { wide: data.wide, tall: data.tall });
   if (data.type === "screen") {
-    if (data.screen) plugIn.done({ screen: data.screen, keys });
+    if (data.screen) {
+      Object.assign(room, { wide: data.screen.width, tall: data.screen.height });
+      // A program that wants the finger doesn't want it pressing arrow keys as well
+      plugIn.done({ screen: data.screen, keys, room, get finger() { touchSteers = false; return finger; } });
+    }
     else plugIn.fail(new SlangError("This browser can't give programs a telly.", {}, "Try an up-to-date Chrome, Edge, Firefox or Safari."));
   }
   if (data.type === "answer" && answer) { answer(data.text); answer = null; }

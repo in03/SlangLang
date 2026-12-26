@@ -359,7 +359,7 @@ What it can't do: extend classes, use `this`, tagged templates, decorators or JS
 
 ### The telly
 
-In the playground, `telly` is a library with two things in it: `screen`, a canvas to draw on, and `keys`, which says whether `left`, `right`, `up`, `down` and `space` are being pressed. It works with three.js, or on its own:
+In the playground, `telly` is a library for drawing things. It works with three.js, or on its own:
 
 ```slang
 chuck in screen and keys from telly.
@@ -385,6 +385,13 @@ fair go.
 ```
 
 `yell` takes anything you could put in JSON. `roll call` runs whenever someone comes or goes, and `grab mates from radio` is how many are there now. A public [PeerJS](https://peerjs.com) server introduces everyone, then it's browser to browser, which means people on a channel can see each other's IP address. Anyone who guesses the channel can join, so pick a good one.
+
+| From `telly` | What it is |
+| --- | --- |
+| `screen` | The canvas to draw on |
+| `keys` | Whether `left`, `right`, `up`, `down` and `space` are being pressed. On a phone, holding either half of the screen counts as `left` or `right` |
+| `finger` | `x`, `y` and `down`, for a finger or a mouse. If you chuck this in, touching the screen stops pressing the arrow keys |
+| `room` | `wide` and `tall`: how big the screen could be now. It changes when a phone is turned or someone goes full screen |
 
 Add a version to a library's name to stop it changing under you: `from "three@0.180.0"`.
 

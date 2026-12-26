@@ -19,7 +19,27 @@ const el = (tag, props = {}, ...children) => {
   e.append(...children);
   return e;
 };
-const colour = (text, language, where) => { where.textContent = ""; CodeMirror.runMode(text, language, where); };
+// Indentation means something here, so the rest of a wrapped line can't fall back
+// to the edge. It hangs further in than any block would, and faint lines mark
+// how deep the code really is.
+function hang(row, text, extra = 4) {
+  const deep = CodeMirror.countColumn(text, null, 2);
+  row.style.textIndent = `-${deep + extra}ch`;
+  row.style.paddingLeft = `calc(var(--edge, 0px) + ${deep + extra}ch)`;
+  if (deep) { row.classList.add("deep"); row.style.setProperty("--deep", `${deep}ch`); }
+}
+function colour(text, language, where, extra) {
+  where.textContent = "";
+  let row;
+  const start = (n) => { row = el("div", { className: "row" }); hang(row, lines[n], extra); where.append(row); };
+  const lines = text.split("\n");
+  let n = 0;
+  start(0);
+  CodeMirror.runMode(text, language, (token, style) => {
+    if (token === "\n") return start(++n);
+    row.append(style ? el("span", { className: style.replace(/(^|\s+)/g, "$1cm-") }, token) : token);
+  });
+}
 
 const narrow = matchMedia("(max-width: 860px)");
 
@@ -40,6 +60,8 @@ const editor = CodeMirror.fromTextArea($("editor"), {
     },
   },
 });
+editor.on("renderLine", (_, line, row) => hang(row, line.text));
+editor.refresh();
 editor.getInputField().setAttribute("aria-label", "SlangLang code");
 
 // Autocomplete. Tab takes a suggestion; Enter is always just a new line.
@@ -153,6 +175,7 @@ function setRunning(on, status = "") {
 }
 function showTelly(on) {
   runner.hidden = !on;
+  if (!on) $("big").hidden = true;
   $("workbench").classList.toggle("telly", on);
 }
 function stop() {
@@ -175,6 +198,7 @@ function run() {
   if (ready) post(job); else queued = job;
 }
 $("run").onclick = run;
+$("big").onclick = () => { runner.requestFullscreen().catch(() => {}); runner.focus(); };
 
 const HEADINGS = { thrown: "Bugger!", runtime: "She's cooked." };
 const DIAMOND = '<svg viewBox="0 0 54 54" aria-hidden="true"><rect x="10" y="10" width="34" height="34" rx="4" transform="rotate(45 27 27)" fill="none" stroke="#000" stroke-width="3.5"/><path d="M27 15v15M27 34.5v5" stroke="#000" stroke-width="5"/></svg>';
@@ -212,6 +236,7 @@ addEventListener("message", ({ source, data }) => {
   if (data.type === "telly") {
     showTelly(true);
     $("status").textContent = "";
+    $("big").hidden = !document.fullscreenEnabled;
     if (narrow.matches) $("workbench").scrollIntoView({ block: "nearest" });
     runner.focus();
   }
@@ -225,7 +250,7 @@ addEventListener("message", ({ source, data }) => {
   }
   if (data.type === "done") {
     // Something on the telly keeps going until it's stopped
-    if ($("workbench").classList.contains("telly")) return $("status").textContent = "On the telly";
+    if ($("workbench").classList.contains("telly")) return $("status").textContent = "";
     setRunning(false);
     if (!out.childNodes.length) out.append(el("p", { className: "hint" }, "It ran, but it didn't print anything. Crikey! is how you print."));
   }
@@ -294,7 +319,7 @@ function openLink() {
 addEventListener("hashchange", openLink);
 
 // ------------------------------------------------------------------ reference
-const code = (text, language) => { const td = el("td", { className: "cm-s-road" }); colour(text, language, td); return td; };
+const code = (text, language) => { const td = el("td", { className: "cm-s-road" }); colour(text, language, td, 3); return td; };
 reference.forEach(([title, rows], i) => {
   const body = el("tbody", {}, ...rows.map(([js, slang]) => el("tr", {}, code(js, "javascript"), code(slang, "slanglang"))));
   // Folded up on a phone, apart from the first
